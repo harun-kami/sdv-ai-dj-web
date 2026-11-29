@@ -22,11 +22,37 @@ type WhoKey = "alone" | "partner" | "friend" | "family";
 type MoodKey = "relax" | "refresh" | "party" | "focus" | "emotional" | "auto";
 type TimeKey = "morning" | "noon" | "evening" | "night";
 type WeatherKey = "clear" | "rain" | "heavy";
-type SeasonKey = "normal" | "summer" | "winter";
-type LocationKey = "normal" | "sea" | "mountain";
 type DriveKey = "normal" | "jam" | "highway";
 type EmergencyKey = "none" | "drowsy" | "brake" | "fatigue";
 type Phase = "setup" | "running" | "finished";
+
+type LogEntry = {
+  timestamp: string;
+  participant_id: string;
+  scenario_id: string;
+  event_type: "EVAL" | "SKIP";
+  rating: number | null;
+  memo: string;
+  who: WhoKey;
+  mood: MoodKey;
+  time_of_day: TimeKey;
+  weather: WeatherKey;
+  drive_mode: DriveKey;
+  emergency: EmergencyKey;
+  iso_step: number;
+  target_valence: number;
+  target_energy: number;
+  target_bpm: number;
+  target_vibe: string;
+  track_title: string;
+  track_artist: string;
+  track_valence: number;
+  track_energy: number;
+  track_bpm: number;
+  track_vibe: string;
+  total_score: number;
+  spotify_id: string;
+};
 
 const ISO_STEPS = 3;
 
@@ -41,10 +67,7 @@ type ScenarioPreset = {
   recommendedMood: MoodKey;
   time: TimeKey;
   weather: WeatherKey;
-  season: SeasonKey;
-  location: LocationKey;
   drive: DriveKey;
-  purpose: string;
 };
 
 const SCENARIOS: ScenarioPreset[] = [
@@ -56,23 +79,17 @@ const SCENARIOS: ScenarioPreset[] = [
     recommendedMood: "relax",
     time: "noon",
     weather: "clear",
-    season: "normal",
-    location: "normal",
     drive: "normal",
-    purpose: "標準状態での3曲遷移が綺麗に決まるかの基準データ",
   },
   {
     id: "exp1_B",
     label: "② 実験群1（環境デバフ回復）",
-    videoLabel: "動画B：夜 × 雨 × 渋滞（ストップ＆ゴー）",
+    videoLabel: "動画B：夕方・夜 × 雨 × 渋滞（ストップ＆ゴー）",
     recommendedWho: "alone",
     recommendedMood: "relax",
     time: "night",
     weather: "rain",
-    season: "normal",
-    location: "normal",
     drive: "jam",
-    purpose: "雨・渋滞のマイナス補正から違和感なくリラックスへ導けるかの証明",
   },
   {
     id: "exp2_C",
@@ -82,10 +99,7 @@ const SCENARIOS: ScenarioPreset[] = [
     recommendedMood: "refresh",
     time: "noon",
     weather: "clear",
-    season: "normal",
-    location: "normal",
     drive: "highway",
-    purpose: "高速時のBPM100〜120維持＋周期ゆらぎによる運転体験向上の証明",
   },
   {
     id: "exp3_D",
@@ -95,10 +109,7 @@ const SCENARIOS: ScenarioPreset[] = [
     recommendedMood: "emotional",
     time: "night",
     weather: "clear",
-    season: "normal",
-    location: "normal",
     drive: "normal",
-    purpose: "急ブレーキ発生時にマイルド音声＋心音スローへ強制上書きできるかの証明",
   },
   {
     id: "exp4_A_clip",
@@ -108,10 +119,7 @@ const SCENARIOS: ScenarioPreset[] = [
     recommendedMood: "emotional",
     time: "noon",
     weather: "clear",
-    season: "normal",
-    location: "normal",
     drive: "normal",
-    purpose: "友人(明るめ縛り)×エモい(暗め)の矛盾を壁ギリギリで回避できるかの証明",
   },
 ];
 
@@ -226,6 +234,14 @@ const TIME_CONFIG: Record<
   night: { label: "夜/深夜 (18-5時)", v: 0.3, e: 0.3, bpm: 75 },
 };
 
+const RATING_LABELS: Record<number, string> = {
+  1: "1: 全く合っていない",
+  2: "2: あまり合っていない",
+  3: "3: どちらともいえない",
+  4: "4: やや合っている",
+  5: "5: とても合っている",
+};
+
 const clamp = (val: number, min: number, max: number) =>
   Math.min(max, Math.max(min, val));
 
@@ -259,6 +275,14 @@ function extractSpotifyId(row: string[]): string | null {
   return null;
 }
 
+function csvEscape(val: string | number | null | undefined): string {
+  const s = val == null ? "" : String(val);
+  if (s.includes(",") || s.includes('"') || s.includes("\n")) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
 export default function Home() {
   const [tracks, setTracks] = useState<Track[]>([]);
   const [loading, setLoading] = useState(true);
@@ -273,25 +297,25 @@ export default function Home() {
   const [who, setWho] = useState<WhoKey>("alone");
   const [mood, setMood] = useState<MoodKey>("relax");
 
-  // コンテキスト
+  // コンテキスト（標本調査対象：時間帯・天気・走行状況）
   const [time, setTime] = useState<TimeKey>("noon");
   const [weather, setWeather] = useState<WeatherKey>("clear");
-  const [season, setSeason] = useState<SeasonKey>("normal");
-  const [location, setLocation] = useState<LocationKey>("normal");
   const [drive, setDrive] = useState<DriveKey>("normal");
 
   // 例外（緊急割り込み：拡張A）
   const [emergency, setEmergency] = useState<EmergencyKey>("none");
   const [emergencyAlertOpen, setEmergencyAlertOpen] = useState<boolean>(false);
 
-  // ISO原理ステップ（1〜3曲目）＆ 再生済み曲リスト（重複防止）
+  // ISO原理ステップ（1〜3曲目）＆ 再生済み曲リスト
   const [isoStep, setIsoStep] = useState<number>(1);
   const [playedIds, setPlayedIds] = useState<string[]>([]);
   const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
 
-  // DB保存状態
+  // 5段階評価 ＆ 自由記述メモ ＆ CSV出力用ログ
+  const [rating, setRating] = useState<number | null>(null);
+  const [memo, setMemo] = useState<string>("");
+  const [sessionLogs, setSessionLogs] = useState<LogEntry[]>([]);
   const [saving, setSaving] = useState(false);
-  const [savedCount, setSavedCount] = useState(0);
   const [feedbackStatus, setFeedbackStatus] = useState<{
     type: "success" | "error";
     message: string;
@@ -333,13 +357,10 @@ export default function Home() {
       .finally(() => setLoading(false));
   }, []);
 
-  // シナリオ選択時に環境条件を自動セット
   const applyScenario = (preset: ScenarioPreset) => {
     setScenarioId(preset.id);
     setTime(preset.time);
     setWeather(preset.weather);
-    setSeason(preset.season);
-    setLocation(preset.location);
     setDrive(preset.drive);
     setWho(preset.recommendedWho);
     setMood(preset.recommendedMood);
@@ -353,12 +374,12 @@ export default function Home() {
   const calculation = useMemo(() => {
     const stepZeroBased = isoStep - 1;
 
-    // 1. 出発点（Step 2 時間帯ベース）
+    // 1. 出発点（時間帯ベース）
     const baseV = TIME_CONFIG[time].v;
     const baseE = TIME_CONFIG[time].e;
     let startBpm = TIME_CONFIG[time].bpm;
 
-    // 2. コンテキストシフト（Step 3）
+    // 2. コンテキストシフト（天気・走行状況）
     let shiftV = 0.0;
     let shiftE = 0.0;
 
@@ -373,27 +394,6 @@ export default function Home() {
     } else {
       shiftV += 0.1;
       shiftE += 0.1;
-    }
-
-    if (season === "summer") {
-      shiftV += 0.1;
-      shiftE += 0.1;
-    } else if (season === "winter") {
-      shiftV -= 0.1;
-      shiftE -= 0.1;
-    }
-
-    let contextVibe: string | undefined;
-    if (location === "sea") {
-      shiftV += 0.15;
-      shiftE += 0.1;
-      startBpm = 115;
-      contextVibe = "Refresh";
-    } else if (location === "mountain") {
-      shiftV += 0.05;
-      shiftE += 0.15;
-      startBpm = 120;
-      contextVibe = "Focus";
     }
 
     if (drive === "highway") {
@@ -417,7 +417,6 @@ export default function Home() {
     const rawGoalE = mood === "auto" ? startE : moodRule.e ?? startE;
     const goalBpm = mood === "auto" ? startBpm : moodRule.bpm ?? startBpm;
 
-    // Whoクリッピング後のゴール表示用
     const goalV = clamp(rawGoalV, whoRule.vRange[0], whoRule.vRange[1]);
     const goalE = clamp(rawGoalE, whoRule.eRange[0], whoRule.eRange[1]);
     const isClipped = goalV !== rawGoalV || goalE !== rawGoalE;
@@ -428,7 +427,7 @@ export default function Home() {
     let rawTargetE = startE + (rawGoalE - startE) * ratio;
     let rawTargetBpm = startBpm + (goalBpm - startBpm) * ratio;
 
-    // C#実装準拠：高速道路の周期ゆらぎ（Energy ±0.15）
+    // 高速道路の周期ゆらぎ（Energy ±0.15）
     if (drive === "highway") {
       rawTargetE += Math.sin((stepZeroBased * Math.PI) / 2.0) * 0.15;
     }
@@ -438,12 +437,12 @@ export default function Home() {
     let targetE = clamp(rawTargetE, whoRule.eRange[0], whoRule.eRange[1]);
     let targetBpm = clamp(rawTargetBpm, whoRule.bpmRange[0], whoRule.bpmRange[1]);
 
-    // C#実装準拠：高速道路時はBPM 100~120の中で周期ゆらぎ維持
+    // 高速道路時はBPM 100~120の中で周期ゆらぎ維持
     if (drive === "highway") {
       targetBpm = 110.0 + Math.sin((stepZeroBased * Math.PI) / 2.0) * 10.0;
     }
 
-    let targetVibe = moodRule.vibe ?? contextVibe;
+    let targetVibe = moodRule.vibe;
     let instRule = moodRule.instRule;
 
     // 6. 最優先：緊急割り込み（Whoの壁も一時解除して強制上書き）
@@ -496,7 +495,7 @@ export default function Home() {
     const unplayedPool = basePool.filter((t) => !playedIds.includes(t.id));
     const pool = unplayedPool.length > 0 ? unplayedPool : basePool;
 
-    // 8. 10点満点スコアリング（V:3 / E:3 / BPM:2 / Vibe:1 / Inst:1）
+    // 8. 10点満点スコアリング
     const scored = pool
       .map((t) => {
         const sv = (1.0 - Math.abs(targetV - t.valence)) * 3.0;
@@ -535,33 +534,20 @@ export default function Home() {
       filteredCount: whoFiltered.length,
       ranked: scored.slice(0, 5),
     };
-  }, [
-    tracks,
-    who,
-    mood,
-    time,
-    weather,
-    season,
-    location,
-    drive,
-    emergency,
-    isoStep,
-    playedIds,
-  ]);
+  }, [tracks, who, mood, time, weather, drive, emergency, isoStep, playedIds]);
 
   const activeItem =
     calculation.ranked.find((r) => r.track.id === selectedTrackId) ||
     calculation.ranked[0];
 
   // ==========================================
-  // 拡張A：緊急割り込み発火（音楽即停止＋警告音＋音声案内）
+  // 拡張A：緊急割り込み発火
   // ==========================================
   const triggerEmergency = (type: Exclude<EmergencyKey, "none">) => {
     setEmergency(type);
     setEmergencyAlertOpen(true);
     setSelectedTrackId(null);
 
-    // 警告音（Web Audio API）
     try {
       const AudioCtx =
         window.AudioContext ||
@@ -588,7 +574,6 @@ export default function Home() {
       // ignore
     }
 
-    // 音声案内（SpeechSynthesis）
     const speechMap = {
       drowsy:
         "眠気を検知しました。安全のため、覚醒を促すアップテンポな楽曲へ切り替えます。",
@@ -607,44 +592,33 @@ export default function Home() {
   };
 
   // ==========================================
-  // Supabaseへ評価保存 ＆ 自動で次の曲へ
+  // 評価記録（ローカルログ＋Supabase保存）＆ 自動で次曲へ
   // ==========================================
-  const handleFeedback = async (feedbackValue: 1 | 0) => {
+  const recordAndAdvance = async (eventType: "EVAL" | "SKIP") => {
     if (!activeItem || saving) return;
-
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-    if (!supabaseUrl || !supabaseKey) {
-      setFeedbackStatus({
-        type: "error",
-        message:
-          "環境変数（NEXT_PUBLIC_SUPABASE_URL / ANON_KEY）が未設定です。",
-      });
-      return;
-    }
+    if (eventType === "EVAL" && rating === null) return;
 
     setSaving(true);
     setFeedbackStatus(null);
 
-    const payload = {
+    const entry: LogEntry = {
+      timestamp: new Date().toISOString(),
       participant_id: participantId.trim() || "P001",
       scenario_id: scenarioId,
-      feedback: feedbackValue, // 1: 違和感なし, 0: 違和感あり
+      event_type: eventType,
+      rating: eventType === "EVAL" ? rating : null,
+      memo: memo.trim(),
       who,
       mood,
       time_of_day: time,
       weather,
-      season,
-      location,
       drive_mode: drive,
       emergency,
       iso_step: isoStep,
       target_valence: Number(calculation.targetV.toFixed(3)),
       target_energy: Number(calculation.targetE.toFixed(3)),
-      target_bpm_min: Math.round(calculation.targetBpm),
-      target_bpm_max: Math.round(calculation.targetBpm),
-      target_vibe: calculation.targetVibe ?? null,
+      target_bpm: Math.round(calculation.targetBpm),
+      target_vibe: calculation.targetVibe ?? "",
       track_title: activeItem.track.title,
       track_artist: activeItem.track.artist,
       track_valence: activeItem.track.valence,
@@ -652,79 +626,128 @@ export default function Home() {
       track_bpm: activeItem.track.bpm,
       track_vibe: activeItem.track.vibe,
       total_score: Number(activeItem.total.toFixed(2)),
-      spotify_id: activeItem.track.spotifyId,
+      spotify_id: activeItem.track.spotifyId ?? "",
     };
 
-    try {
-      const res = await fetch(`${supabaseUrl}/rest/v1/experiment_logs`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          apikey: supabaseKey,
-          Authorization: `Bearer ${supabaseKey}`,
-          Prefer: "return=minimal",
-        },
-        body: JSON.stringify(payload),
-      });
+    // 1. CSV出力用のローカルログには必ず追加
+    setSessionLogs((prev) => [...prev, entry]);
 
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(errText || `HTTP ${res.status}`);
-      }
+    // 2. Supabaseへ送信（環境変数がある場合）
+    let dbWarning = "";
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-      setSavedCount((c) => c + 1);
-      const label = feedbackValue === 1 ? "違和感なし" : "違和感あり";
-
-      // 再生済みリストに追加して次曲へ自動進行
-      setPlayedIds((prev) => [...prev, activeItem.track.id]);
-      setSelectedTrackId(null);
-
-      if (isoStep < ISO_STEPS) {
-        const nextStep = isoStep + 1;
-        setIsoStep(nextStep);
-        setFeedbackStatus({
-          type: "success",
-          message: `${isoStep}曲目の「${label}」を保存しました → ${nextStep}曲目へ進みました`,
+    if (supabaseUrl && supabaseKey) {
+      try {
+        const res = await fetch(`${supabaseUrl}/rest/v1/experiment_logs`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: supabaseKey,
+            Authorization: `Bearer ${supabaseKey}`,
+            Prefer: "return=minimal",
+          },
+          body: JSON.stringify({
+            participant_id: entry.participant_id,
+            scenario_id: entry.scenario_id,
+            rating: entry.rating,
+            feedback:
+              entry.rating !== null ? (entry.rating >= 4 ? 1 : 0) : null,
+            memo: entry.memo || null,
+            who: entry.who,
+            mood: entry.mood,
+            time_of_day: entry.time_of_day,
+            weather: entry.weather,
+            drive_mode: entry.drive_mode,
+            emergency: entry.emergency,
+            iso_step: entry.iso_step,
+            target_valence: entry.target_valence,
+            target_energy: entry.target_energy,
+            target_bpm_min: entry.target_bpm,
+            target_bpm_max: entry.target_bpm,
+            target_vibe: entry.target_vibe || null,
+            track_title: entry.track_title,
+            track_artist: entry.track_artist,
+            track_valence: entry.track_valence,
+            track_energy: entry.track_energy,
+            track_bpm: entry.track_bpm,
+            track_vibe: entry.track_vibe,
+            total_score: entry.total_score,
+            spotify_id: entry.spotify_id || null,
+          }),
         });
-      } else {
-        setFeedbackStatus({
-          type: "success",
-          message: `${ISO_STEPS}曲目の「${label}」を保存しました！（全${ISO_STEPS}曲の評価完了・実験終了を押せます）`,
-        });
+        if (!res.ok) {
+          const errText = await res.text();
+          dbWarning = `（※DB保存のみ失敗: ${errText} / ローカルCSVには記録済）`;
+        }
+      } catch (err) {
+        dbWarning = `（※DB通信失敗: ${
+          err instanceof Error ? err.message : "不明"
+        } / ローカルCSVには記録済）`;
       }
-    } catch (err) {
-      setFeedbackStatus({
-        type: "error",
-        message: `保存エラー: ${
-          err instanceof Error ? err.message : "不明なエラー"
-        }`,
-      });
-    } finally {
-      setSaving(false);
     }
-  };
 
-  // スキップ（未評価で次曲へ）
-  const handleSkip = () => {
-    if (!activeItem) return;
+    // 3. 再生済みリストに追加し、入力リセット＆次の曲へ自動進行
     setPlayedIds((prev) => [...prev, activeItem.track.id]);
     setSelectedTrackId(null);
-    if (isoStep < ISO_STEPS) setIsoStep((s) => s + 1);
-    setFeedbackStatus({
-      type: "success",
-      message: "曲をスキップして次の候補を選出しました。",
-    });
+    setRating(null);
+    setMemo("");
+
+    const actionText =
+      eventType === "EVAL" ? `評価「${entry.rating}」` : "スキップ";
+
+    if (isoStep < ISO_STEPS) {
+      const nextStep = isoStep + 1;
+      setIsoStep(nextStep);
+      setFeedbackStatus({
+        type: dbWarning ? "error" : "success",
+        message: `${isoStep}曲目の${actionText}を記録 → ${nextStep}曲目へ進みました ${dbWarning}`,
+      });
+    } else {
+      setFeedbackStatus({
+        type: dbWarning ? "error" : "success",
+        message: `${ISO_STEPS}曲目の${actionText}を記録しました（全3曲完了！右上の「実験終了」またはCSV出力を押せます） ${dbWarning}`,
+      });
+    }
+
+    setSaving(false);
   };
 
-  // 実験開始
+  // ==========================================
+  // CSV エクスポート（ワンクリック出力）
+  // ==========================================
+  const handleExportCsv = () => {
+    if (sessionLogs.length === 0) return;
+    const headers = Object.keys(sessionLogs[0]) as (keyof LogEntry)[];
+    const rows = [
+      headers.join(","),
+      ...sessionLogs.map((row) =>
+        headers.map((h) => csvEscape(row[h])).join(",")
+      ),
+    ];
+    const bom = "\uFEFF";
+    const blob = new Blob([bom + rows.join("\r\n")], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `sdv_eval_${participantId || "P001"}_${new Date()
+      .toISOString()
+      .slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const startExperiment = () => {
     setIsoStep(1);
     setPlayedIds([]);
     setSelectedTrackId(null);
+    setRating(null);
+    setMemo("");
     setEmergency("none");
     setEmergencyAlertOpen(false);
     setFeedbackStatus(null);
-    setSavedCount(0);
     setPhase("running");
   };
 
@@ -747,40 +770,49 @@ export default function Home() {
             <p className="text-xs text-slate-400 mt-1">
               {loading
                 ? "DB読込中..."
-                : `DB読込: 全${tracks.length}曲 (URI登録済: ${uriCount}曲) | 被験者: ${participantId} | 保存済: ${savedCount}件`}
+                : `DB読込: 全${tracks.length}曲 (URI登録済: ${uriCount}曲) | 被験者: ${participantId} | 記録済: ${sessionLogs.length}件`}
             </p>
           </div>
 
-          {phase === "running" && (
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setShowResearcherPanel((v) => !v)}
-                className="px-3 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700"
-              >
-                実験者パネル{showResearcherPanel ? "隠す" : "表示"}
-              </button>
-              <button
-                onClick={() => {
-                  setEmergencyAlertOpen(false);
-                  setPhase("finished");
-                }}
-                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-700 hover:bg-rose-600 text-white"
-              >
-                実験終了
-              </button>
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={handleExportCsv}
+              disabled={sessionLogs.length === 0}
+              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 hover:bg-emerald-600 disabled:bg-slate-800 disabled:text-slate-500 text-white"
+            >
+              📥 CSVエクスポート ({sessionLogs.length}件)
+            </button>
+
+            {phase === "running" && (
+              <>
+                <button
+                  onClick={() => setShowResearcherPanel((v) => !v)}
+                  className="px-3 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700"
+                >
+                  実験者パネル{showResearcherPanel ? "隠す" : "表示"}
+                </button>
+                <button
+                  onClick={() => {
+                    setEmergencyAlertOpen(false);
+                    setPhase("finished");
+                  }}
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-700 hover:bg-rose-600 text-white"
+                >
+                  1セット終了
+                </button>
+              </>
+            )}
+          </div>
         </header>
 
         {/* ====================================================
-            PHASE 1: 実験セットアップ（被験者ID・シナリオ・2タップUI）
+            PHASE 1: 実験セットアップ
            ==================================================== */}
         {phase === "setup" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* 左：実験者用シナリオ選択 */}
             <section className="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
               <h2 className="text-sm font-bold text-amber-400 uppercase tracking-wider">
-                STEP 1. 被験者ID ＆ 実験シナリオ選択（実験者設定）
+                STEP 1. 被験者ID ＆ 実験シナリオ選択（運営設定）
               </h2>
 
               <div>
@@ -823,7 +855,6 @@ export default function Home() {
               </div>
             </section>
 
-            {/* 右：被験者2タップUI入力 */}
             <section className="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5 flex flex-col justify-between">
               <div className="space-y-5">
                 <h2 className="text-sm font-bold text-sky-400 uppercase tracking-wider">
@@ -858,7 +889,7 @@ export default function Home() {
 
                 <div>
                   <label className="text-xs text-slate-400 block mb-2">
-                    ② 現在の気分（Mood）
+                    ② 目標の気分（Mood）
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     {(Object.keys(MOOD_CONFIG) as MoodKey[]).map((k) => (
@@ -890,11 +921,10 @@ export default function Home() {
         )}
 
         {/* ====================================================
-            PHASE 2: 実験実行画面（手順書 主シーケンス＋拡張A/B）
+            PHASE 2: 実験実行画面
            ==================================================== */}
         {phase === "running" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* 左：被験者向けプレイヤー＆評価 */}
             <section
               className={
                 showResearcherPanel
@@ -902,7 +932,7 @@ export default function Home() {
                   : "lg:col-span-12 max-w-3xl mx-auto w-full space-y-4"
               }
             >
-              {/* 拡張A：緊急割り込みオーバーレイ（音楽即座停止） */}
+              {/* 拡張A：緊急割り込みオーバーレイ */}
               {emergencyAlertOpen && (
                 <div className="bg-rose-950 border-2 border-rose-500 rounded-2xl p-6 space-y-4 animate-pulse">
                   <div className="text-xs font-bold text-rose-300 uppercase tracking-widest">
@@ -977,7 +1007,7 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* 楽曲プレイヤー ＆ 評価ボタン */}
+              {/* 楽曲プレイヤー ＆ 5段階評価エリア */}
               <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
                 {activeItem && !emergencyAlertOpen ? (
                   <>
@@ -1022,41 +1052,70 @@ export default function Home() {
                       </div>
                     )}
 
-                    {/* 違和感あり / なし 評価ボタン（押すと保存＆自動で次曲へ） */}
+                    {/* 5段階評価 ＋ 自由記述メモ */}
                     <div className="pt-3 border-t border-slate-800 space-y-3">
-                      <div className="text-xs text-slate-300 font-semibold">
-                        この曲の評価を選択してください（保存して自動で次の曲へ進みます）
-                      </div>
-                      <div className="grid grid-cols-2 gap-3">
-                        <button
-                          disabled={saving}
-                          onClick={() => handleFeedback(1)}
-                          className="py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-sm transition"
-                        >
-                          {saving ? "保存中..." : "👍 違和感がない（次へ）"}
-                        </button>
-                        <button
-                          disabled={saving}
-                          onClick={() => handleFeedback(0)}
-                          className="py-3.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-bold text-sm transition"
-                        >
-                          {saving ? "保存中..." : "👎 違和感がある（次へ）"}
-                        </button>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-slate-300 font-semibold">
+                          1曲目の評価（1: 全く合っていない 〜 5: とても合っている）
+                        </span>
+                        {rating !== null && (
+                          <span className="text-xs text-cyan-400 font-bold">
+                            {RATING_LABELS[rating]}
+                          </span>
+                        )}
                       </div>
 
-                      <button
-                        onClick={handleSkip}
-                        className="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-semibold"
-                      >
-                        ⏭ 評価せずにスキップして次の曲へ
-                      </button>
+                      <div className="grid grid-cols-5 gap-2">
+                        {[1, 2, 3, 4, 5].map((num) => (
+                          <button
+                            key={num}
+                            onClick={() => setRating(num)}
+                            className={`py-3 rounded-xl font-bold text-lg border transition ${
+                              rating === num
+                                ? "bg-cyan-500 border-white text-slate-950 scale-[1.02]"
+                                : "bg-slate-950 border-slate-700 text-slate-300 hover:border-cyan-400"
+                            }`}
+                          >
+                            {num}
+                          </button>
+                        ))}
+                      </div>
+
+                      <input
+                        type="text"
+                        value={memo}
+                        onChange={(e) => setMemo(e.target.value)}
+                        placeholder="自由記述メモ（例：イントロが長くて退屈だった、雨の雰囲気にピッタリ等）"
+                        className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-cyan-400"
+                      />
+
+                      <div className="grid grid-cols-3 gap-2">
+                        <button
+                          disabled={saving || rating === null}
+                          onClick={() => recordAndAdvance("EVAL")}
+                          className="col-span-2 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-bold text-sm transition"
+                        >
+                          {saving
+                            ? "記録中..."
+                            : isoStep < ISO_STEPS
+                            ? "評価を記録して次の曲へ ➔"
+                            : "評価を記録して3曲目完了 ✓"}
+                        </button>
+                        <button
+                          disabled={saving}
+                          onClick={() => recordAndAdvance("SKIP")}
+                          className="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-semibold"
+                        >
+                          ⏭ 評価不能スキップ
+                        </button>
+                      </div>
 
                       {feedbackStatus && (
                         <div
                           className={`text-xs px-3 py-2 rounded-lg ${
                             feedbackStatus.type === "success"
                               ? "bg-emerald-950/70 text-emerald-300 border border-emerald-700/50"
-                              : "bg-rose-950/70 text-rose-300 border border-rose-700/50"
+                              : "bg-amber-950/70 text-amber-200 border border-amber-700/50"
                           }`}
                         >
                           {feedbackStatus.message}
@@ -1074,10 +1133,9 @@ export default function Home() {
               </div>
             </section>
 
-            {/* 右：実験実施者用コントロールパネル（拡張A・拡張B・スコア確認） */}
+            {/* 右：実験実施者用コントロールパネル */}
             {showResearcherPanel && (
               <section className="lg:col-span-5 space-y-4">
-                {/* 拡張A：緊急割り込みトリガー */}
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                   <h3 className="text-xs font-bold text-rose-400 uppercase tracking-wider">
                     拡張A：緊急割り込みトリガー（音楽即停止＋音声）
@@ -1115,12 +1173,11 @@ export default function Home() {
                   )}
                 </div>
 
-                {/* 拡張B：環境変化のリアルタイム変更 */}
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                   <h3 className="text-xs font-bold text-emerald-400 uppercase tracking-wider">
-                    拡張B：環境コンディション変更
+                    拡張B：環境コンディション変更（Wizard of Oz）
                   </h3>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="grid grid-cols-3 gap-2 text-xs">
                     <select
                       value={time}
                       onChange={(e) => setTime(e.target.value as TimeKey)}
@@ -1147,24 +1204,12 @@ export default function Home() {
                       className="bg-slate-950 border border-slate-700 rounded-lg p-2"
                     >
                       <option value="normal">通常走行</option>
-                      <option value="jam">渋滞 (&lt;15km/h)</option>
-                      <option value="highway">高速道路 (&gt;80km/h)</option>
-                    </select>
-                    <select
-                      value={location}
-                      onChange={(e) =>
-                        setLocation(e.target.value as LocationKey)
-                      }
-                      className="bg-slate-950 border border-slate-700 rounded-lg p-2"
-                    >
-                      <option value="normal">市街地・通常</option>
-                      <option value="sea">海辺</option>
-                      <option value="mountain">山道</option>
+                      <option value="jam">渋滞</option>
+                      <option value="highway">高速道路</option>
                     </select>
                   </div>
                 </div>
 
-                {/* スコア上位TOP5（実験者確認用） */}
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
                   <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
                     現在ステップのスコア上位 TOP 5（Who通過: {calculation.filteredCount}曲）
@@ -1197,9 +1242,6 @@ export default function Home() {
                           <div className="text-emerald-400 font-bold">
                             {item.total.toFixed(2)}pt
                           </div>
-                          <div className="text-[10px] text-slate-400">
-                            +{item.breakdown.svibe + item.breakdown.sinst}
-                          </div>
                         </div>
                       </button>
                     ))}
@@ -1211,22 +1253,31 @@ export default function Home() {
         )}
 
         {/* ====================================================
-            PHASE 3: 実験終了画面（事後条件）
+            PHASE 3: 1セット終了画面
            ==================================================== */}
         {phase === "finished" && (
           <div className="max-w-lg mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-5">
             <div className="text-4xl">✅</div>
-            <h2 className="text-2xl font-bold text-white">実験終了</h2>
+            <h2 className="text-2xl font-bold text-white">1セット完了</h2>
             <p className="text-sm text-slate-300">
-              被験者 <b>{participantId}</b>（{currentScenario.label}）の評価ログ計{" "}
-              <b>{savedCount}件</b> を保存しました。
+              被験者 <b>{participantId}</b> の累計記録数：
+              <b>{sessionLogs.length}件</b>
             </p>
-            <button
-              onClick={() => setPhase("setup")}
-              className="w-full py-3.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold transition"
-            >
-              次のシナリオ・被験者の準備画面へ戻る
-            </button>
+            <div className="space-y-2.5">
+              <button
+                onClick={() => setPhase("setup")}
+                className="w-full py-3.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold transition"
+              >
+                次のシナリオ・被験者の準備画面へ戻る
+              </button>
+              <button
+                onClick={handleExportCsv}
+                disabled={sessionLogs.length === 0}
+                className="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 disabled:bg-slate-800 text-white font-bold text-sm transition"
+              >
+                📥 現在の全ログをCSVダウンロード
+              </button>
+            </div>
           </div>
         )}
       </div>
