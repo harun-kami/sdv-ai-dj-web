@@ -22,6 +22,7 @@ type WhoKey = "alone" | "partner" | "friend" | "family";
 type MoodKey = "relax" | "refresh" | "party" | "focus" | "emotional" | "auto";
 type TimeKey = "morning" | "noon" | "evening" | "night";
 type WeatherKey = "clear" | "rain" | "heavy";
+type LocationKey = "normal" | "sea" | "mountain";
 type DriveKey = "normal" | "jam" | "highway";
 type EmergencyKey = "none" | "drowsy" | "brake" | "fatigue";
 type Phase = "setup" | "running" | "finished";
@@ -37,6 +38,7 @@ type LogEntry = {
   mood: MoodKey;
   time_of_day: TimeKey;
   weather: WeatherKey;
+  location: LocationKey;
   drive_mode: DriveKey;
   emergency: EmergencyKey;
   iso_step: number;
@@ -57,7 +59,7 @@ type LogEntry = {
 const ISO_STEPS = 3;
 
 // ==========================================
-// 実験シナリオ定義（5セットの対照実験）
+// 実験シナリオ定義（全6セット）
 // ==========================================
 type ScenarioPreset = {
   id: string;
@@ -67,6 +69,7 @@ type ScenarioPreset = {
   recommendedMood: MoodKey;
   time: TimeKey;
   weather: WeatherKey;
+  location: LocationKey;
   drive: DriveKey;
 };
 
@@ -79,6 +82,7 @@ const SCENARIOS: ScenarioPreset[] = [
     recommendedMood: "relax",
     time: "noon",
     weather: "clear",
+    location: "normal",
     drive: "normal",
   },
   {
@@ -89,6 +93,7 @@ const SCENARIOS: ScenarioPreset[] = [
     recommendedMood: "relax",
     time: "night",
     weather: "rain",
+    location: "normal",
     drive: "jam",
   },
   {
@@ -99,6 +104,7 @@ const SCENARIOS: ScenarioPreset[] = [
     recommendedMood: "refresh",
     time: "noon",
     weather: "clear",
+    location: "normal",
     drive: "highway",
   },
   {
@@ -109,6 +115,7 @@ const SCENARIOS: ScenarioPreset[] = [
     recommendedMood: "emotional",
     time: "night",
     weather: "clear",
+    location: "normal",
     drive: "normal",
   },
   {
@@ -119,6 +126,18 @@ const SCENARIOS: ScenarioPreset[] = [
     recommendedMood: "emotional",
     time: "noon",
     weather: "clear",
+    location: "normal",
+    drive: "normal",
+  },
+  {
+    id: "exp5_F_loc",
+    label: "⑥ 追加シナリオ（ロケーション加点・Vibeボーナス）",
+    videoLabel: "動画F：普通の市街地 → 途中で海辺に出る映像（※途中で海辺へ切替）",
+    recommendedWho: "alone",
+    recommendedMood: "refresh",
+    time: "noon",
+    weather: "clear",
+    location: "normal",
     drive: "normal",
   },
 ];
@@ -303,9 +322,10 @@ export default function Home() {
   const [who, setWho] = useState<WhoKey>("alone");
   const [mood, setMood] = useState<MoodKey>("relax");
 
-  // コンテキスト（時間帯・天気・走行状況）
+  // コンテキスト（時間帯・天気・ロケーション・走行状況）
   const [time, setTime] = useState<TimeKey>("noon");
   const [weather, setWeather] = useState<WeatherKey>("clear");
+  const [location, setLocation] = useState<LocationKey>("normal");
   const [drive, setDrive] = useState<DriveKey>("normal");
 
   // 割り込み制御ステート
@@ -368,6 +388,7 @@ export default function Home() {
     setScenarioId(preset.id);
     setTime(preset.time);
     setWeather(preset.weather);
+    setLocation(preset.location);
     setDrive(preset.drive);
     setWho(preset.recommendedWho);
     setMood(preset.recommendedMood);
@@ -387,7 +408,7 @@ export default function Home() {
     const baseE = TIME_CONFIG[time].e;
     let startBpm = TIME_CONFIG[time].bpm;
 
-    // 2. コンテキストシフト（天気・走行状況）
+    // 2. コンテキストシフト（天気・ロケーション・走行状況）
     let shiftV = 0.0;
     let shiftE = 0.0;
 
@@ -402,6 +423,19 @@ export default function Home() {
     } else {
       shiftV += 0.1;
       shiftE += 0.1;
+    }
+
+    let locationVibe: string | undefined;
+    if (location === "sea") {
+      shiftV += 0.15;
+      shiftE += 0.1;
+      startBpm = 115; // 105~125
+      locationVibe = "Refresh";
+    } else if (location === "mountain") {
+      shiftV += 0.05;
+      shiftE += 0.15;
+      startBpm = 120; // 110~130
+      locationVibe = "Focus";
     }
 
     if (drive === "highway") {
@@ -450,8 +484,11 @@ export default function Home() {
       targetBpm = 110.0 + Math.sin((stepZeroBased * Math.PI) / 2.0) * 10.0;
     }
 
-    let targetVibe = moodRule.vibe;
+    let targetVibe = locationVibe ?? moodRule.vibe;
     let instRule = moodRule.instRule;
+    if (location === "mountain" && !instRule) {
+      instRule = (i) => i < 0.4;
+    }
 
     // 6. 現在アクティブな割り込み対応曲のときだけパラメータを上書き
     if (activeEmergency === "drowsy") {
@@ -540,6 +577,7 @@ export default function Home() {
     mood,
     time,
     weather,
+    location,
     drive,
     activeEmergency,
     isoStep,
@@ -610,7 +648,7 @@ export default function Home() {
   };
 
   // ==========================================
-  // 評価記録 ＆ 次の曲へ（予約があれば割り込み曲へ、その後は通常軌道へ自動復帰）
+  // 評価記録 ＆ 次の曲へ
   // ==========================================
   const recordAndAdvance = async (eventType: "EVAL" | "SKIP") => {
     if (!activeItem || saving) return;
@@ -630,6 +668,7 @@ export default function Home() {
       mood,
       time_of_day: time,
       weather,
+      location,
       drive_mode: drive,
       emergency: activeEmergency,
       iso_step: isoStep,
@@ -674,6 +713,7 @@ export default function Home() {
             mood: entry.mood,
             time_of_day: entry.time_of_day,
             weather: entry.weather,
+            location: entry.location,
             drive_mode: entry.drive_mode,
             emergency: entry.emergency,
             iso_step: entry.iso_step,
@@ -1133,7 +1173,7 @@ export default function Home() {
                         type="text"
                         value={memo}
                         onChange={(e) => setMemo(e.target.value)}
-                        placeholder="自由記述メモ（例：イントロが長くて退屈だった、雨の雰囲気にピッタリ等）"
+                        placeholder="自由記述メモ（例：イントロが長くて退屈だった、海辺の雰囲気にピッタリ等）"
                         className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-cyan-400"
                       />
 
@@ -1229,7 +1269,7 @@ export default function Home() {
                   <h3 className="text-xs font-bold text-emerald-400 uppercase tracking-wider">
                     拡張B：環境コンディション変更（Wizard of Oz）
                   </h3>
-                  <div className="grid grid-cols-3 gap-2 text-xs">
+                  <div className="grid grid-cols-2 gap-2 text-xs">
                     <select
                       value={time}
                       onChange={(e) => setTime(e.target.value as TimeKey)}
@@ -1246,18 +1286,29 @@ export default function Home() {
                       onChange={(e) => setWeather(e.target.value as WeatherKey)}
                       className="bg-slate-950 border border-slate-700 rounded-lg p-2"
                     >
-                      <option value="clear">晴れ・曇り</option>
-                      <option value="rain">雨</option>
-                      <option value="heavy">雪・豪雨</option>
+                      <option value="clear">☀️ 晴れ・曇り</option>
+                      <option value="rain">🌧️ 雨</option>
+                      <option value="heavy">⛈️ 雪・豪雨</option>
+                    </select>
+                    <select
+                      value={location}
+                      onChange={(e) =>
+                        setLocation(e.target.value as LocationKey)
+                      }
+                      className="bg-slate-950 border border-slate-700 rounded-lg p-2"
+                    >
+                      <option value="normal">🏙️ 市街地・通常</option>
+                      <option value="sea">🏖️ 海辺 (+Refresh)</option>
+                      <option value="mountain">⛰️ 山道 (+Focus)</option>
                     </select>
                     <select
                       value={drive}
                       onChange={(e) => setDrive(e.target.value as DriveKey)}
                       className="bg-slate-950 border border-slate-700 rounded-lg p-2"
                     >
-                      <option value="normal">通常走行</option>
-                      <option value="jam">渋滞</option>
-                      <option value="highway">高速道路</option>
+                      <option value="normal">🚗 通常走行</option>
+                      <option value="jam">🚦 渋滞</option>
+                      <option value="highway">🛣️ 高速道路</option>
                     </select>
                   </div>
                 </div>
@@ -1347,6 +1398,7 @@ export default function Home() {
                         <span className="text-slate-400">
                           Vibe: [{activeItem.track.vibe || "-"}] vs [
                           {calculation.targetVibe || "指定なし"}]
+                          {location === "sea" ? " (海辺加点)" : location === "mountain" ? " (山道加点)" : ""}
                         </span>
                         <span className="text-emerald-300 font-bold shrink-0">
                           = +{activeItem.breakdown.svibe.toFixed(1)}
