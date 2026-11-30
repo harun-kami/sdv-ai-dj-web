@@ -308,9 +308,7 @@ export default function Home() {
   const [weather, setWeather] = useState<WeatherKey>("clear");
   const [drive, setDrive] = useState<DriveKey>("normal");
 
-  // ★割り込み制御ステート
-  // pendingEmergency: 今の曲は継続し、次の1曲で割り込み対応曲を流す予約
-  // activeEmergency: 今まさに割り込み対応曲を流している状態（次へ進むと自動で "none" に復帰）
+  // 割り込み制御ステート
   const [pendingEmergency, setPendingEmergency] = useState<EmergencyKey>("none");
   const [activeEmergency, setActiveEmergency] = useState<EmergencyKey>("none");
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
@@ -455,7 +453,7 @@ export default function Home() {
     let targetVibe = moodRule.vibe;
     let instRule = moodRule.instRule;
 
-    // 6. ★現在アクティブな割り込み対応曲のときだけパラメータを上書き
+    // 6. 現在アクティブな割り込み対応曲のときだけパラメータを上書き
     if (activeEmergency === "drowsy") {
       targetV = startV;
       targetE = 0.85;
@@ -565,11 +563,9 @@ export default function Home() {
         "長時間の運転を検知しました。適度に休憩を取りましょう。次の曲からリフレッシュできる楽曲へ切り替えます。",
     };
 
-    // 今の曲はそのまま維持し、次の1曲に割り込み対応曲を予約
     setPendingEmergency(type);
     setAlertMessage(speechMap[type]);
 
-    // 警告音（Web Audio API）
     try {
       const AudioCtx =
         window.AudioContext ||
@@ -596,7 +592,6 @@ export default function Home() {
       // ignore
     }
 
-    // 音声案内再生 → 終了したら自動でアラートを閉じて元の曲の画面へ戻る
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(speechMap[type]);
@@ -652,10 +647,8 @@ export default function Home() {
       spotify_id: activeItem.track.spotifyId ?? "",
     };
 
-    // 1. ローカルCSVログに追加
     setSessionLogs((prev) => [...prev, entry]);
 
-    // 2. Supabaseへ送信
     let dbWarning = "";
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -710,18 +703,15 @@ export default function Home() {
       }
     }
 
-    // 3. 再生済みリストに追加し、入力リセット
     setPlayedIds((prev) => [...prev, activeItem.track.id]);
     setSelectedTrackId(null);
     setRating(null);
     setMemo("");
 
-    // ★4. 割り込み軌道遷移ロジック
     const actionText =
       eventType === "EVAL" ? `評価「${entry.rating}」` : "スキップ";
 
     if (pendingEmergency !== "none") {
-      // 予約されていた割り込み対応曲を次の1曲として発動（ISOステップは進める）
       const triggered = pendingEmergency;
       setActiveEmergency(triggered);
       setPendingEmergency("none");
@@ -732,7 +722,6 @@ export default function Home() {
         message: `${actionText}を記録 → 🚨 割り込み対応曲（${EMERGENCY_LABELS[triggered]}）へ切り替えました ${dbWarning}`,
       });
     } else if (activeEmergency !== "none") {
-      // 割り込み対応曲が終わったので、自動で本来の選曲軌道へ復帰！
       setActiveEmergency("none");
       const nextStep = Math.min(ISO_STEPS, isoStep + 1);
       setIsoStep(nextStep);
@@ -1066,7 +1055,7 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* 楽曲プレイヤー ＆ 5段階評価エリア（iframeを消さずに保持） */}
+              {/* 楽曲プレイヤー ＆ 5段階評価エリア */}
               <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
                 {activeItem ? (
                   <>
@@ -1310,6 +1299,81 @@ export default function Home() {
                     ))}
                   </div>
                 </div>
+
+                {/* 選曲スコア計算式（内部処理の可視化） */}
+                {activeItem && (
+                  <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-xs font-bold text-cyan-400 uppercase tracking-wider">
+                        🧮 選曲スコア計算式（内部処理）
+                      </h3>
+                      <span className="text-[11px] font-mono text-slate-400 truncate max-w-[180px]">
+                        {activeItem.track.title}
+                      </span>
+                    </div>
+
+                    <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-[11px] space-y-1.5 text-slate-300">
+                      <div className="flex justify-between gap-2">
+                        <span className="text-slate-400">
+                          V: (1 - |{calculation.targetV.toFixed(2)} -{" "}
+                          {activeItem.track.valence.toFixed(2)}|) × 3.0
+                        </span>
+                        <span className="text-cyan-300 font-bold shrink-0">
+                          = {activeItem.breakdown.sv.toFixed(2)}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between gap-2">
+                        <span className="text-slate-400">
+                          E: (1 - |{calculation.targetE.toFixed(2)} -{" "}
+                          {activeItem.track.energy.toFixed(2)}|) × 3.0
+                        </span>
+                        <span className="text-cyan-300 font-bold shrink-0">
+                          = {activeItem.breakdown.se.toFixed(2)}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between gap-2">
+                        <span className="text-slate-400">
+                          BPM: max(0, 1 - |{Math.round(calculation.targetBpm)} -{" "}
+                          {Math.round(activeItem.track.bpm)}| / 60) × 2.0
+                        </span>
+                        <span className="text-amber-300 font-bold shrink-0">
+                          = {activeItem.breakdown.sbpm.toFixed(2)}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between gap-2">
+                        <span className="text-slate-400">
+                          Vibe: [{activeItem.track.vibe || "-"}] vs [
+                          {calculation.targetVibe || "指定なし"}]
+                        </span>
+                        <span className="text-emerald-300 font-bold shrink-0">
+                          = +{activeItem.breakdown.svibe.toFixed(1)}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between gap-2">
+                        <span className="text-slate-400">
+                          Inst: ({activeItem.track.instrumentalness.toFixed(2)})
+                          条件判定
+                        </span>
+                        <span className="text-emerald-300 font-bold shrink-0">
+                          = +{activeItem.breakdown.sinst.toFixed(1)}
+                        </span>
+                      </div>
+
+                      <div className="border-t border-slate-800 pt-1.5 mt-1.5 flex justify-between items-center text-xs">
+                        <span className="text-slate-200 font-bold">
+                          合計スコア
+                        </span>
+                        <span className="text-emerald-400 font-extrabold">
+                          {activeItem.total.toFixed(2)} / 10.00 pt
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </section>
             )}
           </div>
