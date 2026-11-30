@@ -1,201 +1,501 @@
-﻿Track_ID,Track_Name,Artist_Name,Valence,Energy,BPM,Instrumentalness,Acousticness,Track_URI
-1,Lemon,米津玄師,0.4,0.6,87,0.0,0.3,04TshWXkhV1qkqHzf31Hn6,spotify:track:04TshWXkhV1qkqHzf31Hn6
-2,高嶺の花子さん,back number,0.7,0.85,134,0.0,0.05,2jdbZGFp8KVTuk0YxDNL4l,spotify:track:2jdbZGFp8KVTuk0YxDNL4l
-3,水平線,back number,0.5,0.55,82,0.0,0.2,5m1i6hq7dmRlp3c1utE48L,spotify:track:3RvdkNMcSy71m0aT6UF9Uf
-4,ヒロイン,back number,0.45,0.65,85,0.0,0.15,3hBAYbAECEix9raaTq8S3H,spotify:track:3hBAYbAECEix9raaTq8S3H
-5,Pretender,Official髭男dism,0.45,0.75,92,0.0,0.1,5LkWXxDxUTwEVHL0pfKL55,spotify:track:58dxGXavrcagRqA58fNB0Z
-6,Subtitle,Official髭男dism,0.4,0.7,95,0.0,0.15,49F3htNmwzPKFycPdOrDvf,spotify:track:5ZkHkXPHrIM8K5twCe78i9
-7,ミックスナッツ,Official髭男dism,0.8,0.9,150,0.0,0.05,60ReNXcPcsVFd7nUuQw5HZ,spotify:track:60ReNXcPcsVFd7nUuQw5HZ
-8,夜に駆ける,YOASOBI,0.75,0.88,130,0.0,0.05,3dPtXHP0oXQ4HCWHsOA9js,spotify:track:6MCjmGYlw6mQVWRFVgBRvB
-9,アイドル,YOASOBI,0.85,0.95,166,0.0,0.02,7ovUcF5uHTBRzUpB6ZOmvt,spotify:track:7ovUcF5uHTBRzUpB6ZOmvt
-10,群青,YOASOBI,0.65,0.85,135,0.0,0.05,0T4AitQuq8IJhWBWuZwkFA,spotify:track:1zd35Y44Blc1CwwVbW3Qnk
-11,マリーゴールド,あいみょん,0.65,0.65,106,0.0,0.35,0jWVUKsIoyo3zw64RaEWYg,spotify:track:2cKiHG16JBiqHdi7Llq0r7
-12,裸の心,あいみょん,0.5,0.45,74,0.0,0.6,4Jv7U0JJpbQnOrjtDwDZTZ,spotify:track:4Jv7U0JJpbQnOrjtDwDZTZ
-13,君はロックを聴かない,あいみょん,0.7,0.75,108,0.0,0.2,01IZAuQsBO00iLKFO9LsFf,spotify:track:59eluCMn0XbOWqeWQ91FTM
-14,白日,King Gnu,0.45,0.7,94,0.0,0.15,5iF0Yf9gju6ERpAch08JsC,spotify:track:172fMG26G2OoEzzg0wn26r
-15,呪術廻戦 - 廻廻奇譚,Eve,0.5,0.9,145,0.0,0.05,2gSkvrwfCXCgqeugzezn97,spotify:track:2oJnbMXsXaFVpJcimaDWGz
-16,うっせぇわ,Ado,0.3,0.95,150,0.0,0.05,6EzZn96uOc9JsVGNRpx06n,spotify:track:5QS01sq07pThdktoNUxXRZ
-17,新時代,Ado,0.8,0.9,175,0.0,0.02,2l2yRJWgMiJkfPbRNiuC25,spotify:track:28MATCYDctW5EiBa2repxb
-18,唱,Ado,0.75,0.95,130,0.0,0.01,2tlOVDJ3lQsUxz22vPJ4c4,spotify:track:2tlOVDJ3lQsUxz22vPJ4c4
-19,ドライフラワー,優里,0.4,0.55,74,0.0,0.4,7dH0dpi751EoguDDg3xx6J,spotify:track:4kPlQKwtPrnqLgrmmKFSlA
-20,ベテルギウス,優里,0.5,0.65,82,0.0,0.3,4JK1kDUdH9RTBQrrSO1QfR,spotify:track:4JK1kDUdH9RTBQrrSO1QfR
-21,きらり,藤井風,0.8,0.7,116,0.0,0.1,spotify:track:3L7ISJTvKx56uhsF28aJ4p
-22,死ぬのがいいわ,藤井風,0.45,0.6,110,0.0,0.35,spotify:track:0HYAsQwJIO6FLqpyTeD3l6
-23,怪獣の花唄,Vaundy,0.75,0.9,150,0.0,0.05,spotify:track:7dTW21YAJxnAOiUh7Rtu9S
-24,踊り子,Vaundy,0.6,0.65,114,0.0,0.1,spotify:track:1YXot2MLAG9sttepCtBRM7
-25,ケセラセラ,Mrs. GREEN APPLE,0.85,0.85,124,0.0,0.05,spotify:track:0teqQ0PYqVDyyXJuPOyMhu
-26,青と夏,Mrs. GREEN APPLE,0.9,0.9,146,0.0,0.02,spotify:track:5BC6kr6etk2Y9J62AyI4i3
-27,点描の唄,Mrs. GREEN APPLE,0.45,0.55,80,0.0,0.5,spotify:track:1sIIlVrnPhrvmTrHtzM7tV
-28,パプリカ,Foorin,0.85,0.75,100,0.0,0.2,spotify:track:60t5lev16eczZXurTNf56k
-29,打上花火,DAOKO × 米津玄師,0.55,0.6,98,0.0,0.25,spotify:track:4IouQaO9GkaHC7AtMErdSa
-30,まちがいさがし,菅田将暉,0.4,0.55,80,0.0,0.4,spotify:track:55Ww4Pa1iIQMhh0MLMetjo
-31,虹,菅田将暉,0.5,0.5,78,0.0,0.55,spotify:track:7eqjbcOZTgZbV0lX2ghtfV
-32,香水,瑛人,0.6,0.4,105,0.0,0.85,spotify:track:786dSB84yrSaICJwCT7VxP
-33,猫,DISH//,0.45,0.55,76,0.0,0.3,spotify:track:6sIx7Cn37DGEhjy9hBP8Gx
-34,紅蓮華,LiSA,0.6,0.95,135,0.0,0.02,spotify:track:0qMip0B2D4ePEjBJvAtYre
-35,炎,LiSA,0.4,0.65,76,0.0,0.15,spotify:track:0cSkn2l67csUljEy0EEBPn
-36,前前前世,RADWIMPS,0.75,0.92,190,0.0,0.05,spotify:track:23eTkfMmq1LvqiDzeNHdVe
-37,なんでもないや,RADWIMPS,0.4,0.45,74,0.0,0.65,spotify:track:3SMpsXpVrFju2OUzFtJPws
-38,スパークル,RADWIMPS,0.45,0.5,118,0.0,0.7,spotify:track:1HdqMIGjLm8wkL4vWDcFPm
-39,恋,星野源,0.85,0.8,158,0.0,0.1,spotify:track:5Hu29JT4xtbRUBTZeOAjxW
-40,SUN,星野源,0.8,0.75,114,0.0,0.2,spotify:track:1DOZa2VoazIiDjGYlUQTlW
-41,Shape of You,Ed Sheeran,0.85,0.65,96,0.0,0.4,spotify:track:7qiZfU4dY1lWllzX7mPBI3
-42,Perfect,Ed Sheeran,0.4,0.4,95,0.0,0.6,spotify:track:0tgVpDi06FyKpA1z0VMD4v
-43,Bad Guy,Billie Eilish,0.55,0.45,135,0.02,0.3,spotify:track:2Fxmhks0bxGSBdJ92vM42m
-44,Stay,The Kid LAROI & Justin Bieber,0.75,0.75,170,0.0,0.05,spotify:track:5HCyWlXZPP0y6Gqq8TgA20
-45,Blinding Lights,The Weeknd,0.7,0.8,171,0.0,0.05,spotify:track:0VjIjW4GlUZAMYd2vXMi3b
-46,Closer,The Chainsmokers,0.65,0.75,95,0.0,0.1,spotify:track:7BKLCZ1jbUBVqRi2FVlTVw
-47,Something Just Like This,The Chainsmokers & Coldplay,0.6,0.75,103,0.0,0.05,spotify:track:6RUKPb4LETWmmr3iAEQktW
-48,Wake Me Up,Avicii,0.65,0.85,124,0.0,0.05,spotify:track:3B0irDyS69y5eAz15xV2Ee
-49,The Nights,Avicii,0.7,0.85,126,0.0,0.05,spotify:track:0ct6r3EGTcMLPtrXHDvVjc
-50,Faded,Alan Walker,0.3,0.6,90,0.05,0.1,spotify:track:698ItKASDavgwZ3WjaWjtz
-51,Let It Go,Idina Menzel,0.35,0.65,137,0.0,0.15,spotify:track:0qcr5FMsEO85NAQjrlDRKo
-52,Shake It Off,Taylor Swift,0.9,0.8,160,0.0,0.05,spotify:track:1CiVz2WkmZRwhU3A6J2Gjz
-53,Butter,BTS,0.85,0.75,110,0.0,0.05,spotify:track:6jjYDGxVJsWS0a5wlVF5vS
-54,Dynamite,BTS,0.9,0.8,114,0.0,0.02,spotify:track:5QDLhrAOJJdNAmCTJ8xMyW
-55,TT,TWICE,0.85,0.85,130,0.0,0.05,spotify:track:7b6WvfgtlRNR8PmHfNhWl5
-56,Feel Special,TWICE,0.75,0.88,129,0.0,0.05,spotify:track:14rWuS6yllHOdfZ8sZsZUj
-57,Make you happy,NiziU,0.85,0.85,160,0.0,0.05,spotify:track:3sFJmcdXoJ1G2rRW1Hc2x1
-58,恋するフォーチュンクッキー,AKB48,0.9,0.8,122,0.0,0.1,spotify:track:3Tw2WaAaeRj0YKtTUogJVz
-59,ヘビーローテーション,AKB48,0.85,0.9,158,0.0,0.05,spotify:track:13YE1VSvQ4t7wWCPlpK1Uw
-60,365日の紙飛行機,AKB48,0.7,0.6,104,0.0,0.3,spotify:track:0JncJnMiDjLpeYURyhFgch
-61,ポリリズム,Perfume,0.75,0.85,128,0.0,0.02,spotify:track:4Eyrl29TD7ssLcAKWzwsso
-62,チョコレイト・ディスコ,Perfume,0.85,0.9,128,0.0,0.01,spotify:track:35WLGytCEIVPLBPfhNPhTp
-63,R.Y.U.S.E.I.,三代目 J SOUL BROTHERS,0.7,0.9,128,0.0,0.05,spotify:track:2AVA9gTyJsZaan4PcsNHSn
-64,花束代わりにメロディーを,清水翔太,0.45,0.5,76,0.0,0.55,spotify:track:1NAlCfWm0SdXleAXFO7IAu
-65,Wherever you are,ONE OK ROCK,0.4,0.65,84,0.0,0.2,spotify:track:1TZjEATJpF5LaVL7oJHDMn
-66,完全感覚Dreamer,ONE OK ROCK,0.6,0.95,190,0.0,0.01,spotify:track:3x3xDJexQhxbFQUwCbUc0y
-67,Wasted Nights,ONE OK ROCK,0.5,0.85,108,0.0,0.05,spotify:track:0QOb6OYWyRzdUP4d4Imi61
-68,キセキ,GReeeeN,0.75,0.85,90,0.0,0.1,spotify:track:7ztdl6cnbJgHRdMkKldkts
-69,愛唄,GReeeeN,0.7,0.8,82,0.0,0.15,spotify:track:7iXHLtPosbHvglVSJ4rxLq
-70,遥か,GReeeeN,0.5,0.65,80,0.0,0.2,spotify:track:4wBFubvNAwVox8q4SYXHqU
-71,ひまわりの約束,秦基博,0.45,0.55,80,0.0,0.5,spotify:track:45jGOHwYKgsRYbAJ8DR61d
-72,奏(かなで),スキマスイッチ,0.45,0.6,78,0.0,0.3,spotify:track:5RbMlPFL4gVyEHW2lEOuzG
-73,全力少年,スキマスイッチ,0.85,0.85,134,0.0,0.1,spotify:track:3Ztjw8utVpcrzms1RrsJvR
-74,栄光の架橋,ゆず,0.55,0.65,74,0.0,0.35,spotify:track:0uOHiGSYDxuG5BNT9HYVGs
-75,夏色,ゆず,0.9,0.85,116,0.0,0.4,spotify:track:3nYe3TNoETmeXkseSdnUFz
-76,小さな恋のうた,MONGOL800,0.8,0.95,115,0.0,0.01,spotify:track:23atyJacJVHvB9RHBNhr35
-77,天体観測,BUMP OF CHICKEN,0.7,0.9,135,0.0,0.05,spotify:track:3hRRYgBeunE3PTmnzATTS0
-78,カルマ,BUMP OF CHICKEN,0.6,0.92,185,0.0,0.02,spotify:track:3Ht2iEekMrHRndj0sC5e2X
-79,リライト,ASIAN KUNG-FU GENERATION,0.5,0.95,173,0.0,0.01,spotify:track:3txqYlzoDZGLoW8MGll9tQ
-80,ソラニン,ASIAN KUNG-FU GENERATION,0.55,0.85,134,0.0,0.05,spotify:track:2H9YjQghPZ74vt0U4xHcKq
-81,千本桜,黒うさP feat.初音ミク,0.75,0.95,154,0.0,0.02,spotify:track:38mUTswfszVFQ952r89AP8
-82,シャルル,バルーン,0.6,0.9,145,0.0,0.05,spotify:track:54ezuGQj5s0ot4J7ktWb2h
-83,メルト,ryo (supercell) feat.初音ミク,0.7,0.85,170,0.0,0.05,spotify:track:1Omtr6THZJWjc5zaxrj1XU
-84,アスノヨゾラ哨戒班,Orangestar,0.65,0.92,120,0.0,0.05,spotify:track:75tQZI2X1VwNOPtOrOrdpl
-85,ただ君に晴れ,ヨルシカ,0.75,0.85,140,0.0,0.1,spotify:track:3wJHCry960drNlAUGrJLmz
-86,春泥棒,ヨルシカ,0.65,0.8,135,0.0,0.15,spotify:track:1rr2DJOxV0sHXeUXCAz1yf
-87,花に亡霊,ヨルシカ,0.5,0.65,118,0.0,0.3,spotify:track:3FUqp10RhCmMjyyB9extmo
-88,白日,King Gnu,0.45,0.75,94,0.0,0.15,spotify:track:172fMG26G2OoEzzg0wn26r
-89,飛行艇,King Gnu,0.6,0.85,86,0.0,0.05,spotify:track:5vsM9UppL2iTgOfenMB6Gz
-90,一途,King Gnu,0.55,0.95,160,0.0,0.05,spotify:track:7ncPjJBktLEOpstY5JOUMK
-91,Habit,SEKAI NO OWARI,0.7,0.85,120,0.0,0.05,spotify:track:2uMNMcjjUz8oNIxjIu20qE
-92,RPG,SEKAI NO OWARI,0.75,0.8,126,0.0,0.1,spotify:track:7facNrW6VRW8s3ICZ8G1uW
-93,Dragon Night,SEKAI NO OWARI,0.65,0.85,128,0.0,0.05,spotify:track:4XdzCpY4Ekv5SezuuFpBDG
-94,シュガーソングとビターステップ,UNISON SQUARE GARDEN,0.85,0.9,132,0.0,0.05,spotify:track:4at8MHaxe5hFxcXiO2PPd4
-95,オリオンをなぞる,UNISON SQUARE GARDEN,0.8,0.92,135,0.0,0.02,spotify:track:0opkjjC7nn6YO8NXzkDAPP
-96,シルエット,KANA-BOON,0.75,0.95,183,0.0,0.01,spotify:track:1di1C0QI6Y92yZPYn6XYAZ
-97,ないものねだり,KANA-BOON,0.8,0.9,166,0.0,0.02,spotify:track:1dsh4buvcBs2u7YtHy29c7
-98,ファーストラヴ,Uru,0.3,0.45,74,0.0,0.7,spotify:track:1aNlV4Nl3sxYwvBBupcSmu
-99,プロローグ,Uru,0.35,0.5,76,0.0,0.65,spotify:track:4YMukCV1BsdK8V9kZoQpT6
-100,アイノカタチ,MISIA,0.55,0.65,82,0.0,0.2,spotify:track:7mSVOYRseiZi20xtBKhHnF
-101,Everything,MISIA,0.4,0.55,75,0.0,0.3,spotify:track:6bkJ4p6uSKmSnKxYpmB4aG
-102,Mela!,緑黄色社会,0.85,0.88,135,0.0,0.05,spotify:track:6IO5nn84TKArsi3cjpIqaD
-103,花になって,緑黄色社会,0.75,0.92,160,0.0,0.02,spotify:track:2EmkTBTh964LQen4Vz0svg
-104,CITRUS,Da-iCE,0.5,0.8,85,0.0,0.15,spotify:track:2IL2asrtx7XM1y8fu2RMnR
-105,スターマイン,Da-iCE,0.8,0.9,130,0.0,0.05,spotify:track:15ioLYnlo3EqYyUNneuXJV
-106,Stand by me Stand by you.,平井大,0.75,0.65,95,0.0,0.3,spotify:track:7DyS11kB1YNrfDzQqtjmTh
-107,Slow & Easy,平井大,0.85,0.6,88,0.0,0.5,spotify:track:4b5oBON2DgamONUxvP4JyQ
-108,W/X/Y,Tani Yuuki,0.65,0.6,90,0.0,0.2,spotify:track:4IfrM44LofE9bSs6TDZS49
-109,Myra,Tani Yuuki,0.55,0.55,85,0.0,0.3,spotify:track:3YGkEsa1tSsWBVFEvwA42y
-110,Overdose,なとり,0.6,0.7,114,0.0,0.15,spotify:track:7b4fxkOA4NDr4tDylrb10K
-111,エジソン,水曜日のカンパネラ,0.7,0.8,130,0.0,0.1,spotify:track:2wRKOmpe6I7q6k69bkjuFU
-112,晩餐歌,tuki.,0.45,0.6,80,0.0,0.4,spotify:track:075HUD50Nuea3rNaABIsNZ
-113,ビリミリオン,優里,0.75,0.85,120,0.0,0.1,spotify:track:7M0dIdZWN1FDcveRdoOzbZ
-114,シンデレラボーイ,Saucy Dog,0.5,0.7,88,0.0,0.15,spotify:track:4ZIr1NSxVihtHcD6EnG65f
-115,いつか,Saucy Dog,0.45,0.65,85,0.0,0.2,spotify:track:5gjAdhfzftzFR7sriEYUCt
-116,勿忘,Awesome City Club,0.6,0.7,105,0.0,0.15,spotify:track:0XZyF9lv6diMt4bxThOL0h
-117,ぎゅっと。,もさを。,0.7,0.5,85,0.0,0.6,spotify:track:6nqfKM9JvQIiuAuzWZFvGW
-118,魔法の絨毯,川崎鷹也,0.65,0.45,80,0.0,0.75,spotify:track:3PK5ERLCyMuQ5Cb89GbZVL
-119,桜が降る夜は,あいみょん,0.6,0.7,105,0.0,0.25,spotify:track:0H2n6GpHAMlujiER71ubMB
-120,あの夢をなぞって,YOASOBI,0.75,0.85,135,0.0,0.05,spotify:track:5ptl2PXkiSth54HCuGO7vN
-121,怪物,YOASOBI,0.45,0.9,170,0.0,0.02,spotify:track:06XQvnJb53SUYmlWIhUXUi
-122,第ゼロ感,10-FEET,0.6,0.95,150,0.0,0.01,spotify:track:6zjk7Qbwb9DZ4ykUUoqknh
-123,KICK BACK,米津玄師,0.5,0.95,102,0.0,0.05,spotify:track:7oYCBKvdjrqp5vDbhDBuac
-124,Loser,米津玄師,0.55,0.85,115,0.0,0.1,spotify:track:7AqUE5AY514dbzeOAfJRa0
-125,ピースサイン,米津玄師,0.8,0.9,200,0.0,0.05,spotify:track:364JzOajs76bJymjHm3sVY
-126,Soranji,Mrs. GREEN APPLE,0.45,0.65,75,0.0,0.4,spotify:track:3YML5IHoqWbw9c9vJJvrvM
-127,ダンスホール,Mrs. GREEN APPLE,0.85,0.9,126,0.0,0.05,spotify:track:4NaaF28BeO9WzjDrSS71Nz
-128,インフェルノ,Mrs. GREEN APPLE,0.6,0.95,160,0.0,0.02,spotify:track:2vOAHp8PBBFYqvQUWSoITY
-129,WanteD! WanteD!,Mrs. GREEN APPLE,0.75,0.92,130,0.0,0.05,spotify:track:7M3TZDUNvaNBo0qtWVaZif
-130,僕のこと,Mrs. GREEN APPLE,0.45,0.7,72,0.0,0.25,spotify:track:0tnhoHUrHfcLi9hPknUFZ4
-131,115万キロのフィルム,Official髭男dism,0.7,0.75,97,0.0,0.15,spotify:track:278JqkBGkjDovOYAwE8TW7
-132,I LOVE...,Official髭男dism,0.65,0.8,95,0.0,0.1,spotify:track:5wWLNNwMAehpj83FU4Lz0m
-133,宿命,Official髭男dism,0.6,0.85,88,0.0,0.05,spotify:track:2yozZfRYHP7Elsymghu5t3
-134,Cry Baby,Official髭男dism,0.45,0.9,105,0.0,0.05,spotify:track:6wDntdm888mDo458RaYjGl
-135,Tokyo Drift,Teriyaki Boyz,0.7,0.85,115,0.0,0.05,spotify:track:0upFohXrGxIIAjyaJmCkMU
-136,桜,コブクロ,0.45,0.55,75,0.0,0.35,spotify:track:5Hi4IAtdFZzg6IfAVMd6lZ
-137,蕾,コブクロ,0.4,0.5,72,0.0,0.4,spotify:track:54TCi06LKnlO2NeSrdouQU
-138,粉雪,レミオロメン,0.45,0.75,82,0.0,0.15,spotify:track:1jonTMQX0g0VLgcw3Sn2LW
-139,3月9日,レミオロメン,0.5,0.6,80,0.0,0.25,spotify:track:4g066xFUp3cTUuTfOCPytT
-140,Story,AI,0.45,0.55,74,0.0,0.3,spotify:track:0V2axJ946WH1vt9t5SGMLV
-141,ハナミズキ,一青窈,0.4,0.5,70,0.0,0.4,spotify:track:0h9VlXphgiAHN1gQ9xtnNa
-142,雪の華,中島美嘉,0.35,0.45,72,0.0,0.5,spotify:track:6Zyizxfz4NXdCgVLwhuBNw
-143,瞳をとじて,平井堅,0.4,0.5,74,0.0,0.45,spotify:track:0JAQpusQK6R7w07s0UgcU3
-144,Pop Virus,星野源,0.75,0.8,95,0.0,0.15,spotify:track:4hQ5tBCwPRkzhFB424U63U
-145,不思議,星野源,0.7,0.7,100,0.0,0.2,spotify:track:6NKn02oJDkUkRa9IHbMe3n
-146,Beautiful,Superfly,0.65,0.85,90,0.0,0.1,spotify:track:2ruHYPN3a77Ra8WvvPyfwb
-147,愛をこめて花束を,Superfly,0.75,0.9,85,0.0,0.05,spotify:track:7CmWXD3w1xOO53AAO4LRVQ
-148,三日月,絢香,0.4,0.55,75,0.0,0.4,spotify:track:5SDVaYU4nfaIV0rNSlWSCa
-149,にじいろ,絢香,0.8,0.65,100,0.0,0.3,spotify:track:3JrxNi0sQ1Lnx8eGonp3Ma
-150,トリセツ,西野カナ,0.75,0.7,110,0.0,0.15,spotify:track:5eF8cIj2WhboTYtr24Ad5f
-151,Darling,西野カナ,0.8,0.65,95,0.0,0.2,spotify:track:5ifBjexppI1XZOx5eBqnJZ
-152,会いたくて 会いたくて,西野カナ,0.45,0.7,120,0.0,0.1,spotify:track:1ttY62k0xoJFqyMsCkWtYH
-153,Family Song,星野源,0.7,0.7,95,0.0,0.25,spotify:track:6XzDz5r1bGMkcOKeXQwTqM
-154,Lemonade,Lofi Girl,0.5,0.3,75,0.95,0.7,spotify:track:6RUVgEhk2kdYT6EfvKgAl7
-155,Midnight Drive,Chillhop Music,0.45,0.4,80,0.9,0.5,spotify:track:2SUpfkZqjqffsuY9NkCzpM
-156,Ocean Waves Chill,Lofi Beats,0.6,0.25,70,0.98,0.8,spotify:track:6e806DomcAK25eXdt2SaKP
-157,Sunset Cafe,Lofi Jazz,0.55,0.35,85,0.95,0.6,spotify:track:5zVbBeQqTUx4cwgjVSTccq
-158,Rainy Day Study,Lofi Girl,0.4,0.2,65,0.99,0.85,spotify:track:7jjYPzGDDJnC7BdN28BZTX
-159,Night City Lights,Synthwave,0.65,0.75,110,0.9,0.05,spotify:track:2IEiapv4UWl9RmsztciiSw
-160,Cyberpunk Run,Dark Synth,0.4,0.85,120,0.95,0.01,spotify:track:08x2KGwbeDBroANNjqPflE
-161,Summer Breeze Acoustic,Acoustic Guitar,0.7,0.4,90,0.95,0.9,spotify:track:3udhvSMkTv188jn9Dx3Bda
-162,Morning Piano,Piano Instrumental,0.6,0.3,75,0.95,0.95,spotify:track:2Ocw0MtLYxAP4yuh3noUF1
-163,Epic Mountain Trail,Orchestral,0.55,0.8,100,0.9,0.1,spotify:track:3x8Ycx6tNG6X6VPqakIMer
-164,High Speed Chase,EDM Instrumental,0.65,0.95,150,0.85,0.02,spotify:track:1SphYpzegC5wg8RV5kYkVv
-165,Deep Forest Walk,Ambient,0.5,0.25,60,0.98,0.85,spotify:track:78ddk2Nghi5nIFbNCn25vz
-166,Relaxing Spa,Healing Music,0.6,0.15,65,1.0,0.9,spotify:track:6Cy6f2XyMuU6IxJ8s6odhN
-167,Energetic Workout,Fitness EDM,0.75,0.95,128,0.8,0.05,spotify:track:2Ub2KkXSidlQXKGKfQeESs
-168,Nostalgic Evening,Acoustic Cafe,0.55,0.35,80,0.95,0.8,spotify:track:28IHnAD8bZgnWCkOOu8Odt
-169,Lo-Fi Highway,Lofi Hip Hop,0.5,0.45,85,0.9,0.4,spotify:track:2Iuv1S0x14oAvxZO4uKlrL
-170,Neon Tokyo,Future Bass,0.65,0.85,140,0.85,0.05,spotify:track:1tpkl17QxNMYJZSmp3WG8t
-171,Aesthetic Sunset,Vaporwave,0.6,0.55,95,0.8,0.15,spotify:track:6waY6NfCu8Hrr78RcaVbyh
-172,Calm Ocean,Nature Sounds,0.5,0.1,0,1.0,0.95,spotify:track:2ZQKqJeZaCYAZiCAe2OK8s
-173,Windy Road,Acoustic Folk,0.65,0.45,100,0.9,0.75,spotify:track:2LXxHpsjNuiTtwwZkKOaXd
-174,Heavy Traffic Angry,Metal Instrumental,0.3,0.95,180,0.85,0.01,spotify:track:5E7lDqLesdsjMJ6TFkohdR
-175,Snowy Night Chill,Ambient Piano,0.45,0.2,70,0.95,0.9,spotify:track:7M5VEWfxUdE1xvZGVnPIPJ
-176,Sunny Day Drive,Upbeat Pop Inst,0.85,0.75,120,0.9,0.1,spotify:track:4QGwoVteQxF8pbh8VMLJiR
-177,Cloudy Mood,Sad Piano,0.35,0.3,65,0.95,0.9,spotify:track:1iD1lhxry6NllWgAFu44Hi
-178,Racing Pulse,Drum and Bass,0.5,0.98,174,0.9,0.01,spotify:track:13TPzJu6V53iOqHmuEXZSD
-179,Gentle Awakening,Morning Acoustic,0.75,0.35,85,0.95,0.85,spotify:track:62v0Vv2sEwXiHv3I1o1Gj2
-180,Highway Cruising,City Pop Inst,0.7,0.65,110,0.85,0.2,spotify:track:2XFtoZ909xWjSbqyTzmqNA
-181,Mountain Top View,Epic Orchestral,0.65,0.85,115,0.9,0.1,spotify:track:00TCkYt97Ljlgf98PK415c
-182,Narrow Alley Tension,Dark Ambient,0.4,0.4,90,0.95,0.4,spotify:track:0Mc2pChVamPKixBIAbCkTI
-183,Sleepy Passenger,Lulling Harp,0.5,0.15,60,0.95,0.95,spotify:track:0QH4pq0EwSrVJIx2oqjpOZ
-184,Tired Eyes,Slow Lofi,0.45,0.25,70,0.9,0.7,spotify:track:6g48vpikqU2atsrDXdGzKo
-185,Rain on Roof,ASMR Beats,0.55,0.2,75,0.98,0.8,spotify:track:4motlanWgZbAUo5cikIzr8
-186,Focus Timer 25,Study Lofi,0.6,0.4,80,0.95,0.6,spotify:track:2fTdbI1uvDoybdHhKT8gc1
-187,Endless Road,Trance,0.65,0.85,138,0.9,0.05,spotify:track:6xznvu8F4dsQzzKx6J4QBT
-188,Joyful Journey,Happy Acoustic,0.85,0.6,110,0.95,0.8,spotify:track:7vCnzXykJbsuxDKk7hDwVW
-189,Lonely Highway,Melancholy Synth,0.4,0.55,90,0.9,0.3,spotify:track:3qN6aTcxWNMofLpxX6LAlQ
-190,Danger Ahead,Tense Cinematic,0.3,0.8,130,0.95,0.1,spotify:track:3p1b3jT6y7OW15zgjWhpAN
-191,Happy Accident,Playful Jazz,0.8,0.65,120,0.9,0.7,spotify:track:2voa1SLf1SUkHeVUDi9Eis
-192,Smooth Operator,Smooth Jazz,0.7,0.5,95,0.9,0.6,spotify:track:48MPN0f1OeyrTSVxi01Lt5
-193,Night Owl,Deep House,0.6,0.75,122,0.85,0.1,spotify:track:358cZ9iECfqrCgQQ5gC1ca
-194,Generated Track 1 (Ballad),Various Artists,0.32,0.4,66,0.07,0.7,
-195,Generated Track 2 (EDM/Club),Various Artists,0.52,0.8,128,0.52,0.01,spotify:track:1SNGhTi1hv9Tqz9Ea1D4gQ
-196,Generated Track 3 (Rock/Metal),Various Artists,0.61,0.86,199,0.14,0.02,spotify:track:2956rtveW7Z181geLeMX05
-197,Generated Track 4 (Acoustic/Folk),Various Artists,0.57,0.32,79,0.23,0.63,
-198,Generated Track 5 (Acoustic/Folk),Various Artists,0.8,0.28,90,0.41,0.71,
-199,Generated Track 6 (Acoustic/Folk),Various Artists,0.56,0.37,88,0.19,0.64,
-200,Generated Track 7 (EDM/Club),Various Artists,0.63,0.93,147,0.77,0.06,spotify:track:1SNGhTi1hv9Tqz9Ea1D4gQ
+﻿Track_ID,Track_Name,Artist_Name,Valence,Energy,BPM,Instrumentalness,Vibe,Track_URI
+1,Lemon,米津玄師,0.4,0.6,87,0,Emotional,spotify:track:04TshWXkhV1qkqHzf31Hn6
+2,高嶺の花子さん,back number,0.7,0.85,134,0,Refresh,spotify:track:2jdbZGFp8KVTuk0YxDNL4l
+3,水平線,back number,0.5,0.55,82,0,Emotional,spotify:track:3RvdkNMcSy71m0aT6UF9Uf
+4,ヒロイン,back number,0.45,0.65,85,0,Emotional,spotify:track:3hBAYbAECEix9raaTq8S3H
+5,Pretender,Official髭男dism,0.45,0.75,92,0,Emotional,spotify:track:2fUq6dltKy0EP9pV976nQH
+6,Subtitle,Official髭男dism,0.4,0.7,95,0,Emotional,spotify:track:4BzPdBaXLPzjn3jW2GZCJg
+7,ミックスナッツ,Official髭男dism,0.8,0.9,150,0,Party,spotify:track:42wlsfpNKZcKxd3xT2cawE
+8,夜に駆ける,YOASOBI,0.75,0.88,130,0,Party,spotify:track:6MCjmGYlw6mQVWRFVgBRvB
+9,アイドル,YOASOBI,0.85,0.95,166,0,Party,spotify:track:7ovUcF5uHTBRzUpB6ZOmvt
+10,群青,YOASOBI,0.65,0.85,135,0,Refresh,spotify:track:1zd35Y44Blc1CwwVbW3Qnk
+11,マリーゴールド,あいみょん,0.65,0.65,106,0,Refresh,spotify:track:2cKiHG16JBiqHdi7Llq0r7
+12,裸の心,あいみょん,0.5,0.45,74,0,Chill,spotify:track:4Jv7U0JJpbQnOrjtDwDZTZ
+13,KICK BACK,米津玄師,0.65,0.94,142,0,Focus,spotify:track:7oYCBKvdjrqp5vDbhDBuac
+14,アイネクライネ,米津玄師,0.58,0.72,117,0,Refresh,spotify:track:45YBVp6zMwQZRbUDcPzmMB
+15,ピースサイン,米津玄師,0.74,0.9,195,0,Party,spotify:track:364JzOajs76bJymjHm3sVY
+16,LOSER,米津玄師,0.68,0.86,128,0,Focus,spotify:track:7AqUE5AY514dbzeOAfJRa0
+17,感電,米津玄師,0.78,0.76,114,0,Refresh,spotify:track:6H0PLsSYMzDOqhLgyOlzIj
+18,馬と鹿,米津玄師,0.38,0.68,116,0,Emotional,spotify:track:0iniTNHwqBiP4UDE1dgUpD
+19,パプリカ,米津玄師,0.52,0.5,101,0,Chill,spotify:track:3ZGLU3boyl9emMo2Jlr5Gr
+20,LADY,米津玄師,0.72,0.64,98,0,Refresh,spotify:track:6zOrkNaQjL3PE6HzwSwZUW
+21,さよーならまたいつか！,米津玄師,0.75,0.72,104,0,Refresh,spotify:track:5pN2AyWwjzwRoI7gukEVNd
+22,地球儀,米津玄師,0.48,0.45,76,0,Chill,spotify:track:0Sopkmelun82PFzupvSrrA
+23,M八七,米津玄師,0.42,0.66,86,0,Emotional,spotify:track:4616jKiFtLfIRQ0SfEM6XL
+24,打上花火,DAOKO,0.46,0.55,96,0,Emotional,spotify:track:4IouQaO9GkaHC7AtMErdSa
+25,灰色と青,米津玄師,0.44,0.62,124,0,Emotional,spotify:track:3KnURrjsXA0TDce8N7iOwz
+26,Flamingo,米津玄師,0.7,0.74,110,0,Refresh,spotify:track:3ILWwi1JNj3NGuuf6DzYxN
+27,春雷,米津玄師,0.68,0.78,122,0,Refresh,spotify:track:6megNXGjmim4OitjZnIn9v
+28,灰色と青 (+菅田将暉),米津玄師,0.45,0.63,124,0,Emotional,spotify:track:3KnURrjsXA0TDce8N7iOwz
+29,毎日,米津玄師,0.76,0.8,118,0,Refresh,spotify:track:75Tu7Z1Auh4Gzd80FRJI4C
+30,がらくた,米津玄師,0.55,0.68,112,0,Emotional,spotify:track:52ItXyP098zb8OR4na4iQk
+31,クリスマスソング,back number,0.55,0.64,103,0,Emotional,spotify:track:5P8ZvBQoCrujjNcLAxO3Su
+32,高嶺の花子さん,back number,0.72,0.84,134,0,Refresh,spotify:track:2jdbZGFp8KVTuk0YxDNL4l
+33,花束,back number,0.58,0.6,86,0,Chill,spotify:track:3QIAwtEEDOrv0g5NKCGrXZ
+34,ハッピーエンド,back number,0.35,0.55,81,0,Emotional,spotify:track:4GqO80eGXA542oTvlYv4LS
+35,怪盗,back number,0.74,0.78,118,0,Refresh,spotify:track:014Dp0tBp4d9uuFAvH1mlc
+36,アイラブユー,back number,0.54,0.52,78,0,Chill,spotify:track:34ayWAUrQcrjlKZOJAzqke
+37,ベルベット詩,back number,0.52,0.66,90,0,Emotional,spotify:track:7ELIV5p6Irk5MHsazeAFv6
+38,瞬き,back number,0.48,0.58,84,0,Emotional,spotify:track:7hIfpcdUZcyCKHYy8gp49E
+39,オールドファッション,back number,0.6,0.65,96,0,Refresh,spotify:track:0Xn30nT5EKFPsWvpiJ2Iav
+40,SISTER,back number,0.76,0.82,132,0,Refresh,spotify:track:1ZmiUiQn7Q2qEKLlIznoXZ
+41,青い春,back number,0.66,0.88,146,0,Focus,spotify:track:6vNhHVYheIvcdMGPCbfPbq
+42,わたがし,back number,0.5,0.56,92,0,Emotional,spotify:track:23NPPhiLqHywaExkaEey8l
+43,僕の名前を,back number,0.46,0.58,84,0,Emotional,spotify:track:1ItBHdeRsG8V46bgdA9ULI
+44,大不正解,back number,0.64,0.9,140,0,Focus,spotify:track:25uNN8plmZmN5wBd4F7vEw
+45,エメラルド,back number,0.6,0.75,118,0,Focus,spotify:track:0ygrzSnhdIAcxXLb5pPeNU
+46,冬と春,back number,0.44,0.54,82,0,Emotional,spotify:track:6nIoYpfSvie3Ln46dyi8FC
+47,新しい恋人達に,back number,0.56,0.62,92,0,Emotional,spotify:track:5LclntckGFFGFUVGJk9Z4x
+48,I LOVE...,Official髭男dism,0.72,0.76,108,0,Refresh,spotify:track:6IhBZ0LhX7K1fPVqwr25NV
+49,宿命,Official髭男dism,0.68,0.84,84,0,Refresh,spotify:track:3ouZoixdw9pSbIq8aHDh3V
+50,115万キロのフィルム,Official髭男dism,0.74,0.68,97,0,Refresh,spotify:track:278JqkBGkjDovOYAwE8TW7
+51,ノーダウト,Official髭男dism,0.78,0.86,150,0,Party,spotify:track:5DMEvbg3gUmiR5HIBWdveV
+52,Cry Baby,Official髭男dism,0.56,0.88,100,0,Focus,spotify:track:77a8DOpGGKzXRz6qa0NABH
+53,Yesterday,Official髭男dism,0.66,0.82,130,0,Refresh,spotify:track:53WuztMfY1VH3rLIm0zApQ
+54,ホワイトノイズ,Official髭男dism,0.64,0.92,144,0,Focus,spotify:track:2wgYCc1xORV5CI8psWTroo
+55,TATTOO,Official髭男dism,0.7,0.66,102,0,Refresh,spotify:track:4PKY7tJVuvZvpfbIf8sYzP
+56,SOULSOUP,Official髭男dism,0.76,0.88,128,0,Party,spotify:track:4512FWMJMaNaeXr1Oc4VKN
+57,Sharon,Official髭男dism,0.52,0.58,88,0,Emotional,spotify:track:61e7Pe1sPNWrpWqSQzJhv3
+58,Same Blue,Official髭男dism,0.68,0.82,136,0,Refresh,spotify:track:6P1WzSSW5CZcgB3WFJE8yb
+59,パラボラ,Official髭男dism,0.72,0.74,108,0,Refresh,spotify:track:3WiGCTeAuFZYrdgQCwc22H
+60,Laughter,Official髭男dism,0.58,0.76,86,0,Emotional,spotify:track:27jmbon6iX2a8PW6ssr3s0
+61,Universe,Official髭男dism,0.75,0.78,114,0,Refresh,spotify:track:2V81lw4jcwY4cpKLw5fRwJ
+62,アポトーシス,Official髭男dism,0.48,0.64,92,0,Emotional,spotify:track:4UCXsRSbam99DEv13Alupw
+63,怪物,YOASOBI,0.68,0.9,170,0,Focus,spotify:track:06XQvnJb53SUYmlWIhUXUi
+64,祝福,YOASOBI,0.78,0.92,170,0,Party,spotify:track:1VoTe7qVyqyMNLgZpQeugO
+65,勇者,YOASOBI,0.62,0.86,148,0,Focus,spotify:track:0YTM7bCx451c6LQbkddy4Q
+66,あの夢をなぞって,YOASOBI,0.74,0.84,180,0,Refresh,spotify:track:5ptl2PXkiSth54HCuGO7vN
+67,ハルジオン,YOASOBI,0.7,0.85,130,0,Refresh,spotify:track:08YwAPnX8sygJUXG9rvhDv
+68,三原色,YOASOBI,0.82,0.9,128,0,Party,spotify:track:3FUCuf498nFHJXFYR1V9Bd
+69,もう少しだけ,YOASOBI,0.76,0.72,100,0,Refresh,spotify:track:2pXmohBUnD5Li93sgpbPSg
+70,優しい彗星,YOASOBI,0.42,0.48,90,0,Emotional,spotify:track:19fhOFi6pNGeZe5uiFlm7c
+71,アンコール,YOASOBI,0.5,0.62,104,0,Emotional,spotify:track:465JzFiajJO59sUrDFsxdC
+72,セブンティーン,YOASOBI,0.74,0.91,156,0,Focus,spotify:track:62q2gPY4OnQCGnw7T4JWg1
+73,Biri-Biri,YOASOBI,0.8,0.88,128,0,Party,spotify:track:3X9N36jB8FtTkzTCkIFi4u
+74,UNDEAD,YOASOBI,0.76,0.94,145,0,Party,spotify:track:5NxmDq0yXBYGfCbMqvIXuv
+75,舞台に立って,YOASOBI,0.78,0.89,140,0,Refresh,spotify:track:42lDvdAmBr7H5hLzvr882L
+76,ケセラセラ,Mrs. GREEN APPLE,0.78,0.86,147,0,Refresh,spotify:track:0teqQ0PYqVDyyXJuPOyMhu
+77,ダンスホール,Mrs. GREEN APPLE,0.88,0.9,127,0,Party,spotify:track:4NaaF28BeO9WzjDrSS71Nz
+78,インフェルノ,Mrs. GREEN APPLE,0.66,0.95,185,0,Focus,spotify:track:2vOAHp8PBBFYqvQUWSoITY
+79,青と夏,Mrs. GREEN APPLE,0.82,0.92,185,0,Party,spotify:track:5BC6kr6etk2Y9J62AyI4i3
+80,点描の唄,Mrs. GREEN APPLE,0.48,0.58,79,0,Emotional,spotify:track:1sIIlVrnPhrvmTrHtzM7tV
+81,Soranji,Mrs. GREEN APPLE,0.4,0.52,82,0,Emotional,spotify:track:3YML5IHoqWbw9c9vJJvrvM
+82,ライラック,Mrs. GREEN APPLE,0.76,0.9,150,0,Refresh,spotify:track:21VsLvoE7elUmJZLSawaMh
+83,Magic,Mrs. GREEN APPLE,0.84,0.88,126,0,Party,spotify:track:170XOP1T4MvY9TLTgPw07D
+84,僕のこと,Mrs. GREEN APPLE,0.54,0.72,85,0,Emotional,spotify:track:0tnhoHUrHfcLi9hPknUFZ4
+85,ロマンチシズム,Mrs. GREEN APPLE,0.8,0.85,136,0,Refresh,spotify:track:0JcI7OdALbpSFkyKoufRYs
+86,WanteD! WanteD!,Mrs. GREEN APPLE,0.82,0.91,130,0,Party,spotify:track:7M3TZDUNvaNBo0qtWVaZif
+87,ANTENNA,Mrs. GREEN APPLE,0.78,0.89,150,0,Focus,spotify:track:4ER5mnbHqsvggEcoVMdFSk
+88,ナハトムジーク,Mrs. GREEN APPLE,0.44,0.56,84,0,Emotional,spotify:track:7sditHCsoFw3nHnjFv1BHV
+89,コロンブス,Mrs. GREEN APPLE,0.85,0.88,128,0,Party,spotify:track:3ECvJ97WjbbaTsCZ64pwgI
+90,배밀リア (Familia),Mrs. GREEN APPLE,0.72,0.7,108,0,Refresh,spotify:track:4PCQHOJFMV9BWq46UMVf2l
+91,怪獣の花唄,Vaundy,0.76,0.88,150,0,Party,spotify:track:7dTW21YAJxnAOiUh7Rtu9S
+92,不可幸力,Vaundy,0.52,0.58,93,0,Emotional,spotify:track:6AncLCxf4U7ivJEaqih9zA
+93,東京フラッシュ,Vaundy,0.66,0.55,98,0,Chill,spotify:track:04e72JtsOIIlHUQ7CvWwvX
+94,踊り子,Vaundy,0.68,0.64,157,0,Refresh,spotify:track:1YXot2MLAG9sttepCtBRM7
+95,napori,Vaundy,0.56,0.46,95,0,Chill,spotify:track:7hDX39mc6Uf6zp8RXYUQ6d
+96,花占い,Vaundy,0.8,0.84,130,0,Party,spotify:track:4ETc1oFREuqQss7VQ1Y4mj
+97,裸の勇者,Vaundy,0.62,0.88,160,0,Focus,spotify:track:5zdyuqPOZ6oR6a4ZtqI1vl
+98,恋風邪にのせて,Vaundy,0.72,0.74,118,0,Refresh,spotify:track:1IFyAcFGKEoAcdFa8WwLk0
+99,CHAINSAW BLOOD,Vaundy,0.58,0.92,135,0,Focus,spotify:track:3lUOzabhWYyRImRszpJGOU
+100,そんなbitterな話,Vaundy,0.66,0.68,108,0,Refresh,spotify:track:4DmmljTCS4ViQRSLCiMnOt
+101,タイムパラドックス,Vaundy,0.74,0.7,106,0,Refresh,spotify:track:3jNwPOqdPvQIr5dRT0hzgY
+102,ホムンクルス,Vaundy,0.54,0.82,128,0,Focus,spotify:track:3CmVQtVx9KlzOuPhRJRShH
+103,風神,Vaundy,0.7,0.76,115,0,Refresh,spotify:track:00GDUNeJd97qjKp2yrx0OC
+104,白日,King Gnu,0.46,0.68,93,0,Emotional,spotify:track:172fMG26G2OoEzzg0wn26r
+105,SPECIALZ,King Gnu,0.58,0.86,115,0,Focus,spotify:track:5oQpH1uuZte4axR411rIlN
+106,一途,King Gnu,0.62,0.96,160,0,Focus,spotify:track:7ncPjJBktLEOpstY5JOUMK
+107,逆夢,King Gnu,0.44,0.6,86,0,Emotional,spotify:track:6ZiEWet0uFRwWBCEKCQ8rY
+108,飛行艇,King Gnu,0.6,0.88,105,0,Focus,spotify:track:5vsM9UppL2iTgOfenMB6Gz
+109,カメレオン,King Gnu,0.42,0.54,80,0,Emotional,spotify:track:0J0P8iSE6l3pYHbUdNFYdS
+110,雨燦々,King Gnu,0.68,0.74,108,0,Refresh,spotify:track:34PR0zLBVl7VMF9E7dDwdo
+111,Stardom,King Gnu,0.66,0.9,120,0,Focus,spotify:track:7gdbaUPut1M0ewKOSAqvyW
+112,Teenager Forever,King Gnu,0.78,0.92,146,0,Party,spotify:track:7wnOPAiqvIG4dTvEInj0YT
+113,BOY,King Gnu,0.72,0.78,112,0,Refresh,spotify:track:3oQaOjaIYPsnJbGNzXcIID
+114,ねっこ,King Gnu,0.48,0.56,88,0,Emotional,spotify:track:4btYb7Tfjw5bQazC6bQXpl
+115,きらり,藤井 風,0.8,0.82,118,0,Refresh,spotify:track:3L7ISJTvKx56uhsF28aJ4p
+116,死ぬのがいいわ,藤井 風,0.6,0.56,92,0,Chill,spotify:track:0HYAsQwJIO6FLqpyTeD3l6
+117,満ちてゆく,藤井 風,0.52,0.44,76,0,Chill,spotify:track:5glPFBAuA1C85tBcVWVzvO
+118,ガーデン,藤井 風,0.64,0.58,88,0,Chill,spotify:track:5U4PgFWzfzY7VEg9Ck4ziF
+119,まつり,藤井 風,0.74,0.68,98,0,Refresh,spotify:track:3OdkC5pG8vc26S26qHyBo8
+120,何なんw,藤井 風,0.7,0.64,95,0,Chill,spotify:track:2Nl3vx5qRnATIckVRZxb4T
+121,優しさ,藤井 風,0.48,0.5,80,0,Emotional,spotify:track:0f3Ce9xjHymExIpEyHUC8D
+122,青春病,藤井 風,0.68,0.66,104,0,Refresh,spotify:track:6bioW1LHzS92xtmWT6NeWl
+123,旅路,藤井 風,0.58,0.52,84,0,Chill,spotify:track:7uSLJCDetmdm3tQcoYLyty
+124,花,藤井 風,0.72,0.66,102,0,Refresh,spotify:track:4CRqeGDZZ9IgvrfkAnbv57
+125,Workin' Hard,藤井 風,0.64,0.68,96,0,Focus,spotify:track:0Whfa8wikSDUvtB5mzYOGH
+126,Feelin' Go(o)d,藤井 風,0.78,0.65,106,0,Refresh,spotify:track:1C22EnQawXuIsqgnnWcrMR
+127,君はロックを聴かない,あいみょん,0.68,0.76,94,0,Refresh,spotify:track:59eluCMn0XbOWqeWQ91FTM
+128,ハルノヒ,あいみょん,0.66,0.68,102,0,Refresh,spotify:track:1oNeSCt0CMekCyyLo06kFs
+129,愛を伝えたいだとか,あいみょん,0.72,0.74,100,0,Refresh,spotify:track:0N8Xztr4pBHJ7V0moJWhbO
+130,今夜このまま,あいみょん,0.7,0.72,107,0,Refresh,spotify:track:6kKvmT4i0Dercz6f3kftg3
+131,空の青さを知る人よ,あいみょん,0.56,0.66,106,0,Emotional,spotify:track:6pHcxtpwNOIATrwHCL5WNw
+132,桜が降る夜は,あいみょん,0.68,0.7,104,0,Refresh,spotify:track:0H2n6GpHAMlujiER71ubMB
+133,ハート,あいみょん,0.48,0.54,82,0,Emotional,spotify:track:6MkbBtxdVggObSGnqB8miZ
+134,愛の花,あいみょん,0.58,0.52,84,0,Chill,spotify:track:49DUifaclCSbxQa1upNXuO
+135,ラッキーカラー,あいみょん,0.74,0.72,112,0,Refresh,spotify:track:2iNLH2YkRdplxPA09jndW6
+136,会いに行くのに,あいみょん,0.66,0.68,105,0,Refresh,spotify:track:53Hc2k7eomhtV8ubkB6yhZ
+137,I LOVE YOU,尾崎豊,0.38,0.36,68,0,Emotional,spotify:track:4Kk4fI4tHD9FM47gc9irjW
+138,15の夜,尾崎豊,0.55,0.76,122,0,Emotional,spotify:track:0iryIyCPuc1TMZJ5mFB7qD
+139,OH MY LITTLE GIRL,尾崎豊,0.44,0.46,74,0,Emotional,spotify:track:7zX16CvYVImpApD8g8TgOE
+140,卒業,尾崎豊,0.46,0.64,96,0,Emotional,spotify:track:3z4L6IKd4EOqgNJKnPBHS3
+141,シェリー,尾崎豊,0.4,0.58,86,0,Emotional,spotify:track:5bremTV4ACGtv97dA5al2K
+142,僕が僕であるために,尾崎豊,0.48,0.52,82,0,Emotional,spotify:track:7isOa0YWmngqAq7h3RcZj1
+143,Forget-me-not,尾崎豊,0.36,0.44,72,0,Emotional,spotify:track:0qUKatIRBu7dwCf4APSYx9
+144,小さな恋のうた,MONGOL800,0.78,0.94,212,0,Party,spotify:track:23atyJacJVHvB9RHBNhr35
+145,あなたに,MONGOL800,0.8,0.92,188,0,Party,spotify:track:1egQB7JmuDdaWdWtODlrja
+146,天体観測,BUMP OF CHICKEN,0.72,0.92,165,0,Focus,spotify:track:3hRRYgBeunE3PTmnzATTS0
+147,カルマ,BUMP OF CHICKEN,0.64,0.9,158,0,Focus,spotify:track:3Ht2iEekMrHRndj0sC5e2X
+148,ray,BUMP OF CHICKEN,0.74,0.86,138,0,Refresh,spotify:track:1QrR4mWXPY9bLsA4FKYtJF
+149,アカシア,BUMP OF CHICKEN,0.76,0.88,152,0,Refresh,spotify:track:4NRWsnujKTmjPhWvAaeoil
+150,SOUVENIR,BUMP OF CHICKEN,0.78,0.89,155,0,Refresh,spotify:track:3GLSPr5dyhrNBvDPpdoPDK
+151,前前前世,RADWIMPS,0.82,0.94,190,0,Party,spotify:track:23eTkfMmq1LvqiDzeNHdVe
+152,スパークル,RADWIMPS,0.52,0.66,124,0,Emotional,spotify:track:1HdqMIGjLm8wkL4vWDcFPm
+153,なんでもないや,RADWIMPS,0.48,0.54,88,0,Emotional,spotify:track:3SMpsXpVrFju2OUzFtJPws
+154,すずめ,RADWIMPS,0.46,0.58,82,0,Emotional,spotify:track:3HCGX2gmPLu6ttkbYvPGTR
+155,カナタハルカ,RADWIMPS,0.58,0.64,94,0,Emotional,spotify:track:5r2G8PqwY3GcTJi0FYiCfd
+156,おしゃかしゃま,RADWIMPS,0.7,0.95,162,0,Focus,spotify:track:39oAp7sfaU9PDaraVLD31O
+157,君と羊と青,RADWIMPS,0.8,0.94,178,0,Party,spotify:track:17A3UTMUWzCRn7I42exBhF
+158,廻廻奇譚,Eve,0.64,0.94,185,0,Focus,spotify:track:5MVjxslIF7mVtYo75Nk445
+159,ドラマツルギー,Eve,0.66,0.9,142,0,Focus,spotify:track:44i0yotEYW72i9QbpWcn6y
+160,ナンセンス文学,Eve,0.74,0.92,146,0,Party,spotify:track:6zvnmyKMWPhpJWxk2DSerR
+161,いのちの食べ方,Eve,0.62,0.84,128,0,Focus,spotify:track:2T5wGOKZ2mT9l5GYve4VQi
+162,ファイトソング,Eve,0.76,0.92,174,0,Focus,spotify:track:1fMfJRXipiiMDvh7C76qtj
+163,unravel,TK from 凛として時雨,0.42,0.88,135,0,Focus,spotify:track:1rN9QoVxw5U7TJkyaUR8C1
+164,catharsis,TK from 凛として時雨,0.4,0.84,130,0,Focus,spotify:track:0YlVCFQxcNcdIQvGHJ89cy
+165,シルエット,KANA-BOON,0.78,0.94,183,0,Focus,spotify:track:1di1C0QI6Y92yZPYn6XYAZ
+166,ないものねだり,KANA-BOON,0.82,0.92,174,0,Party,spotify:track:1dsh4buvcBs2u7YtHy29c7
+167,ブルーバード,いきものがかり,0.76,0.88,152,0,Refresh,spotify:track:1WdkBwAsdznWw9xM69KmvR
+168,気まぐれロマンティック,いきものがかり,0.86,0.88,149,0,Party,spotify:track:1Cq6wg5bI7GX70HygA58IV
+169,残酷な天使のテーゼ,高橋洋子,0.74,0.88,128,0,Party,spotify:track:23phSRwoMy48rwFpmuAP8q
+170,One Last Kiss,宇多田ヒカル,0.64,0.72,108,0,Refresh,spotify:track:7kqywgz6h3s9l1sIHnoE3s
+171,First Love,宇多田ヒカル,0.38,0.42,89,0,Emotional,spotify:track:39HrUxcvKF3jtLz7fUDWXc
+172,Automatic,宇多田ヒカル,0.76,0.74,96,0,Refresh,spotify:track:6DJ3dfsY7fOU161ZMjzWIH
+173,traveling,宇多田ヒカル,0.84,0.86,119,0,Refresh,spotify:track:6OxxzC0HsX7zK3ZO3q79H6
+174,花束を君に,宇多田ヒカル,0.52,0.5,82,0,Chill,spotify:track:31yv1hR9gw1WSEmtqsaZbD
+175,道,宇多田ヒカル,0.72,0.76,114,0,Refresh,spotify:track:4nYtqZDscX8TLvR4p0ON1s
+176,Wherever you are,ONE OK ROCK,0.46,0.56,88,0,Emotional,spotify:track:1TZjEATJpF5LaVL7oJHDMn
+177,The Beginning,ONE OK ROCK,0.58,0.96,170,0,Focus,spotify:track:1yvwDM3RbG1JT0lLGXBCi3
+178,完全感覚Dreamer,ONE OK ROCK,0.66,0.96,190,0,Focus,spotify:track:3x3xDJexQhxbFQUwCbUc0y
+179,Wasted Nights,ONE OK ROCK,0.56,0.84,130,0,Refresh,spotify:track:0QOb6OYWyRzdUP4d4Imi61
+180,Stand Out Fit In,ONE OK ROCK,0.64,0.86,115,0,Refresh,spotify:track:728s2apnuuGtYTWKtpm6CH
+181,Renegades,ONE OK ROCK,0.54,0.82,148,0,Focus,spotify:track:51jNm9g0nRKfYUXx0CQcae
+182,I was King,ONE OK ROCK,0.6,0.88,120,0,Focus,spotify:track:4nyQdUYbX49v3pDxQ8ryLk
+183,不可逆リプレイス,MY FIRST STORY,0.6,0.94,188,0,Focus,spotify:track:7lFzS8uBjpXckGjQQcpJrW
+184,I'm a mess,MY FIRST STORY,0.68,0.94,185,0,Focus,spotify:track:5m21ZR5lO6U0tp9KENxuCc
+185,夢幻,MY FIRST STORY,0.66,0.95,176,0,Focus,spotify:track:2otdcgLtoowuQzlU0Cx827
+186,Touch off,UVERworld,0.64,0.95,142,0,Focus,spotify:track:7CSTVNXkW2AbmNktlP1hi2
+187,IMPACT,UVERworld,0.68,0.96,145,0,Focus,spotify:track:5lwgvPvJy36aZRsqeOtm7C
+188,シャカビーチ〜Laka Laka La〜,UVERworld,0.8,0.9,136,0,Party,spotify:track:3cJOvrRzZqaXP7TSzP0SSp
+189,FLY AGAIN,MAN WITH A MISSION,0.82,0.95,132,0,Party,spotify:track:0lEtvVl7QQ4edqn75PmP4I
+190,Emotions,MAN WITH A MISSION,0.66,0.94,140,0,Focus,spotify:track:0IGFPQy1tVBEOh5hUeK8RH
+191,Raise your flag,MAN WITH A MISSION,0.74,0.95,145,0,Focus,spotify:track:0zz23sDNfQ0onyVh80GwqF
+192,絆ノ奇跡,MAN WITH A MISSION,0.72,0.94,165,0,Focus,spotify:track:2VBLFxCUyFp5BfmsZpxcis
+193,Bling-Bang-Bang-Born,Creepy Nuts,0.86,0.92,157,0,Party,spotify:track:0kdqcbwei4MDWFEX5f33yG
+194,オトノケ,Creepy Nuts,0.82,0.9,152,0,Party,spotify:track:6KYOlIwDHbrbeBbJEtQ0Fj
+195,のびしろ,Creepy Nuts,0.78,0.84,120,0,Refresh,spotify:track:3bbIIVIwBoLqVcLebiEJFo
+196,かつて天才だった俺たちへ,Creepy Nuts,0.72,0.82,112,0,Refresh,spotify:track:4qjpey2aljl28C40NmTcgQ
+197,二度寝,Creepy Nuts,0.76,0.86,130,0,Refresh,spotify:track:38Ypb7FJIGVovqqQO2Yu5S
+198,唱,Ado,0.84,0.96,132,0,Party,spotify:track:2tlOVDJ3lQsUxz22vPJ4c4
+199,新時代,Ado,0.8,0.92,175,0,Party,spotify:track:28MATCYDctW5EiBa2repxb
+200,うっせぇわ,Ado,0.62,0.94,178,0,Focus,spotify:track:5QS01sq07pThdktoNUxXRZ
+201,踊,Ado,0.78,0.94,128,0,Party,spotify:track:0871AdnvzzSGr5XdTJaDHC
+202,ギラギラ,Ado,0.56,0.78,126,0,Focus,spotify:track:2mSRPQsUDIXJFfo3CpKJBA
+203,逆光,Ado,0.68,0.95,152,0,Focus,spotify:track:78MS9OT9Flm2V78fhTw4rk
+204,私は最強,Ado,0.82,0.94,144,0,Party,spotify:track:5YQNjKZofFhlBCIzTVY6rW
+205,Mela!,緑黄色社会,0.86,0.9,138,0,Party,spotify:track:6IO5nn84TKArsi3cjpIqaD
+206,花になって,緑黄色社会,0.72,0.88,120,0,Focus,spotify:track:2EmkTBTh964LQen4Vz0svg
+207,サマータイムシンデレラ,緑黄色社会,0.78,0.84,124,0,Refresh,spotify:track:6SwATVDZUy3jha72jDyxe2
+208,ただ君に晴れ,ヨルシカ,0.74,0.82,130,0,Refresh,spotify:track:3wJHCry960drNlAUGrJLmz
+209,だから僕は音楽を辞めた,ヨルシカ,0.68,0.86,126,0,Refresh,spotify:track:5j7ixaLeGTGSv4DzKs0pCM
+210,花に亡霊,ヨルシカ,0.56,0.64,110,0,Emotional,spotify:track:3FUqp10RhCmMjyyB9extmo
+211,春泥棒,ヨルシカ,0.68,0.76,105,0,Refresh,spotify:track:1rr2DJOxV0sHXeUXCAz1yf
+212,晴る,ヨルシカ,0.72,0.86,132,0,Refresh,spotify:track:6kFIakexzgsZwsfWDmb36o
+213,秒針を噛む,ずっと真夜中でいいのに。,0.66,0.88,136,0,Focus,spotify:track:4HgsPAX3MmMgIT60hJ4W4U
+214,あいつら全員同窓会,ずっと真夜中でいいのに。,0.78,0.9,126,0,Party,spotify:track:7rzoBRR4LbJZH5t7Q6qeTn
+215,残機,ずっと真夜中でいいのに。,0.68,0.92,148,0,Focus,spotify:track:2fJbss5uUmmBqn7qFkmyWj
+216,お勉強しといてよ,ずっと真夜中でいいのに。,0.72,0.86,124,0,Focus,spotify:track:3sgJTMHqDwxfsBIMqvkXKE
+217,なんでもないよ、,マカロニえんぴつ,0.62,0.68,92,0,Refresh,spotify:track:5W7Y92LB4jWvu9NeEQ0GZl
+218,ブルーベリー・ナイツ,マカロニえんぴつ,0.64,0.8,126,0,Refresh,spotify:track:2UdvMWk0Z83lMJPbawy2Sm
+219,恋人ごっこ,マカロニえんぴつ,0.6,0.74,112,0,Refresh,spotify:track:2SihT7AVMiI2VtaAyVIcnO
+220,リンジュー・ラブ,マカロニえんぴつ,0.74,0.82,134,0,Refresh,spotify:track:5N19AxnqLwLyi4DSgiJ0qV
+221,シンデレラボーイ,Saucy Dog,0.54,0.66,98,0,Emotional,spotify:track:4ZIr1NSxVihtHcD6EnG65f
+222,いつか,Saucy Dog,0.5,0.64,92,0,Emotional,spotify:track:5gjAdhfzftzFR7sriEYUCt
+223,結,Saucy Dog,0.62,0.68,102,0,Refresh,spotify:track:771L7DDKoxjz1hk4b2wPfP
+224,ドライフラワー,優里,0.44,0.62,74,0,Emotional,spotify:track:4kPlQKwtPrnqLgrmmKFSlA
+225,ベテルギウス,優里,0.64,0.78,178,0,Refresh,spotify:track:4JK1kDUdH9RTBQrrSO1QfR
+226,ビリミリオン,優里,0.68,0.66,98,0,Refresh,spotify:track:7M0dIdZWN1FDcveRdoOzbZ
+227,シャッター,優里,0.46,0.64,78,0,Emotional,spotify:track:19mjCzLuMHZ0Tyn3eI85bo
+228,レオ,優里,0.42,0.56,76,0,Emotional,spotify:track:3eg3igrhEhzk8bqqRz6XCt
+229,カーテンコール,優里,0.7,0.88,145,0,Focus,spotify:track:1nysdCpKAh6yif4JkmoiNy
+230,W/X/Y,Tani Yuuki,0.66,0.56,92,0,Chill,spotify:track:4IfrM44LofE9bSs6TDZS49
+231,Myra,Tani Yuuki,0.48,0.54,86,0,Emotional,spotify:track:3YGkEsa1tSsWBVFEvwA42y
+232,もう一度,Tani Yuuki,0.72,0.78,124,0,Refresh,spotify:track:1RChlirFdgtS1ZPH45dJX0
+233,NIGHT DANCER,imase,0.78,0.72,117,0,Refresh,spotify:track:3gmn76fCtpDazGMnN0QMHX
+234,Overdose,なとり,0.68,0.74,118,0,Focus,spotify:track:7b4fxkOA4NDr4tDylrb10K
+235,フライデー・ナイト,なとり,0.72,0.7,112,0,Refresh,spotify:track:4W3rP2KZkKEykdWvlWLgyc
+236,絶対零度,なとり,0.64,0.9,148,0,Focus,spotify:track:389rEslJY9vh7TZemIA4y7
+237,新宝島,サカナクション,0.84,0.88,158,0,Party,spotify:track:4a48lWUd64bZgHUDx0GZlj
+238,怪獣,サカナクション,0.66,0.82,128,0,Focus,spotify:track:6FhWelfRDMFZRtFUU6SIdC
+239,忘れられないの,サカナクション,0.74,0.7,112,0,Refresh,spotify:track:7a3LbQFgp7NCuNcGlTgSsN
+240,夜の踊り子,サカナクション,0.76,0.86,131,0,Focus,spotify:track:6qB3lZIfnDC8TE2245NDtO
+241,アイデンティティ,サカナクション,0.78,0.9,136,0,Party,spotify:track:3Fki7feUIjOBqclsgHsDhL
+242,ミュージック,サカナクション,0.68,0.82,129,0,Focus,spotify:track:21kn2sWOZANPZHGOpW7pG9
+243,恋,星野源,0.88,0.88,158,0,Party,spotify:track:5Hu29JT4xtbRUBTZeOAjxW
+244,SUN,星野源,0.86,0.84,108,0,Refresh,spotify:track:1DOZa2VoazIiDjGYlUQTlW
+245,喜劇,星野源,0.66,0.54,88,0,Chill,spotify:track:6pllZAdgBf4QTcFUrF3DzL
+246,アイデア,星野源,0.78,0.78,120,0,Refresh,spotify:track:7jgqNMnqAT9FghC1uSYTFF
+247,不思議,星野源,0.64,0.62,89,0,Chill,spotify:track:6NKn02oJDkUkRa9IHbMe3n
+248,丸の内サディスティック,椎名林檎,0.68,0.64,98,0,Chill,spotify:track:1mWN1USPKg632qQXG9sfDL
+249,長く短い祭,椎名林檎,0.76,0.82,122,0,Refresh,spotify:track:4hWI3r78IDOhPXSHd2f0Az
+250,群青日和,東京事変,0.66,0.9,152,0,Focus,spotify:track:1oWlUSljPUqKwbvEl0C3zE
+251,キラーチューン,東京事変,0.78,0.84,124,0,Refresh,spotify:track:7bDgXhmpzHjvWx4qrtFaDS
+252,ポリリズム,Perfume,0.8,0.88,128,0,Party,spotify:track:4Eyrl29TD7ssLcAKWzwsso
+253,チョコレイト・ディスコ,Perfume,0.84,0.86,128,0,Party,spotify:track:35WLGytCEIVPLBPfhNPhTp
+254,FLASH,Perfume,0.76,0.9,130,0,Focus,spotify:track:2IwBJv9KZb486qnRTUchWf
+255,チェリー,スピッツ,0.72,0.66,97,0,Refresh,spotify:track:1ihCiJaXRl4f6Sy4LJov5z
+256,ロビンソン,スピッツ,0.66,0.64,112,0,Refresh,spotify:track:0sVnyL71jTOuMt9TZ59bws
+257,空も飛べるはず,スピッツ,0.64,0.58,92,0,Chill,spotify:track:3P2aSkjcbUYbcYr13EFE8n
+258,美しい鰭,スピッツ,0.74,0.72,108,0,Refresh,spotify:track:1H3qOzheTPhE7aVvJOWfvA
+259,優しいあの子,スピッツ,0.7,0.68,104,0,Refresh,spotify:track:29RAzfejW1O69okBQXibca
+260,枫 (楓),スピッツ,0.46,0.56,84,0,Emotional,spotify:track:0b7IBgZjedM53ufZV4f4CL
+261,HANABI,Mr.Children,0.62,0.74,125,0,Refresh,spotify:track:77lmDcPPyY6kK907gdgC6i
+262,Tomorrow never knows,Mr.Children,0.58,0.7,104,0,Emotional,spotify:track:42JrgapwGBuPHG9YKjR6dj
+263,名もなき詩,Mr.Children,0.66,0.78,118,0,Refresh,spotify:track:5hrS405iyU1OLU4BFwGWGY
+264,innocent world,Mr.Children,0.76,0.82,124,0,Refresh,spotify:track:70xcWRujaf34LOu0Vdubtp
+265,終わりなき旅,Mr.Children,0.52,0.68,92,0,Emotional,spotify:track:1MO9nfvsVcW3Hgh0FqYfXq
+266,しるし,Mr.Children,0.42,0.52,74,0,Emotional,spotify:track:7wpCPK6zC3rDTfvjVn0ErU
+267,TSUNAMI,サザンオールスターズ,0.48,0.54,78,0,Emotional,spotify:track:2iXZA6Ecf9AZHw92tZBNLv
+268,真夏の果実,サザンオールスターズ,0.5,0.48,86,0,Chill,spotify:track:3AVLsBieDGotYuo5RPEL64
+269,勝手にシンドバッド,サザンオールスターズ,0.86,0.9,138,0,Party,spotify:track:4FZqUouWoxyfTg2rMsx4nX
+270,波乗りジョニー,桑田佳祐,0.82,0.86,136,0,Refresh,spotify:track:1vj2fZ0MW8kcHG6lHoFRJW
+271,白い恋人達,桑田佳祐,0.46,0.48,76,0,Emotional,spotify:track:5hFHG3UfvrOfhcV8anlU8g
+272,アポロ,ポルノグラフィティ,0.78,0.9,146,0,Party,spotify:track:6wow9d9i3AB2ltYCeBWFsY
+273,サウダージ,ポルノグラフィティ,0.72,0.88,132,0,Refresh,spotify:track:7lUaEsQVwvNEjaJNcvc1CN
+274,ミュージック・アワー,ポルノグラフィティ,0.86,0.92,152,0,Party,spotify:track:4sfyPVdB6KTRgpbi1UGVDx
+275,アゲハ蝶,ポルノグラフィティ,0.74,0.86,124,0,Refresh,spotify:track:3Z5Q3Xd6ySZmoS1NOVm0r4
+276,ultra soul,B'z,0.82,0.96,135,0,Party,spotify:track:4zz5dSunCrg0pmNT4ZzBf5
+277,イチブトゼンブ,B'z,0.76,0.9,138,0,Refresh,spotify:track:3IYcbagYZ9z1Svaw8B33Pd
+278,LOVE PHANTOM,B'z,0.68,0.94,136,0,Focus,spotify:track:6rcPP3eWwKcUrIEWb1bR5S
+279,STAY TUNE,Suchmos,0.78,0.72,123,0,Refresh,spotify:track:1KKc8f9ZiKFzOeRJJ3SYn7
+280,808,Suchmos,0.74,0.68,114,0,Refresh,spotify:track:4QMOUBGrte6rNelrBhRbFy
+281,MINT,Suchmos,0.62,0.64,96,0,Chill,spotify:track:0q7srV6oZ46Xyp5LZS80Jr
+282,YMM,Suchmos,0.72,0.7,108,0,Refresh,spotify:track:42mr2Z3tKzoFn1iWzxuHbd
+283,NEW ERA,Nulbarich,0.76,0.72,112,0,Refresh,spotify:track:1mJxoz6ErtRhtkZHVgOuK6
+284,It's Who We Are,Nulbarich,0.72,0.68,106,0,Refresh,spotify:track:1cAkiUgNaCYF7Y5pc2S73d
+285,Sweet and Sour,Nulbarich,0.68,0.62,100,0,Chill,spotify:track:7E0HrAjY5imdytUxy8Nerf
+286,LOOP,SIRUP,0.64,0.52,90,0,Chill,spotify:track:40TPC9leP3bl1YJsjtTgqs
+287,Do Well,SIRUP,0.8,0.76,116,0,Refresh,spotify:track:1j1BVseFGBHHKWyGtmdnhm
+288,Pool,SIRUP,0.68,0.58,98,0,Chill,spotify:track:6FoQmfTaX4fXxwL9lu6ZHp
+289,プラスティック・ラブ,竹内まりや,0.78,0.7,102,0,Refresh,spotify:track:3lq6i23fC6j1v1AR0GeNg8
+290,真夜中のドア〜stay with me,松原みき,0.76,0.68,107,0,Refresh,spotify:track:5cSX07KNlqf8EHQ6VXWgsM
+291,RIDE ON TIME,山下達郎,0.84,0.78,118,0,Refresh,spotify:track:5ZVco4aml3uOok11Al1Edc
+292,クリスマス・イブ,山下達郎,0.62,0.58,98,0,Chill,spotify:track:6Tt2iUfGonmGZQLJjUsDph
+293,SPARKLE,山下達郎,0.86,0.8,120,0,Refresh,spotify:track:6gI8gTacAsGPEy70QK4a3i
+294,フライディ・チャイナタウン,泰葉,0.8,0.78,122,0,Refresh,spotify:track:7sdBFqJHEnecbISOXexcSn
+295,君は1000%,1986 OMEGA TRIBE,0.82,0.76,114,0,Refresh,spotify:track:2tdWMnWkBnqF608krvH1fx
+296,ルビーの指環,寺尾聰,0.64,0.58,102,0,Chill,spotify:track:0d44Njo4glyy97W6AvvMLT
+297,接吻,ORIGINAL LOVE,0.68,0.54,92,0,Chill,spotify:track:15Z76oKtxXHQvaeFsFudIs
+298,今夜はブギー・バック,小沢健二,0.78,0.66,97,0,Refresh,spotify:track:0dGITRCJNdU9t7IrAipbtC
+299,ラブリー,小沢健二,0.84,0.74,112,0,Refresh,spotify:track:7ChjzZx2nDe0aSLET732JK
+300,エイリアンズ,キリンジ,0.46,0.38,72,0,Chill,spotify:track:5NclFtKE9l08xM8XhDKyzx
+301,ばらの花,くるり,0.52,0.5,96,0,Chill,spotify:track:1GVKCJbeHeuIlThGnFyMHH
+302,若者のすべて,フジファブリック,0.54,0.64,108,0,Emotional,spotify:track:5dH4asCl80Mvbsoz6zJVyZ
+303,Blinding Lights,The Weeknd,0.78,0.88,171,0,Focus,spotify:track:0VjIjW4GlUZAMYd2vXMi3b
+304,Starboy,The Weeknd,0.64,0.7,186,0,Focus,spotify:track:7MXVkk9YMctZqd1Srtv4MB
+305,Save Your Tears,The Weeknd,0.68,0.82,118,0,Refresh,spotify:track:1oFAF1hdPOickyHgbuRjyX
+306,Die For You,The Weeknd,0.58,0.62,134,0,Emotional,spotify:track:2LBqCSwhJGcFQeTHMVGwy3
+307,I Feel It Coming,The Weeknd,0.76,0.68,93,0,Chill,spotify:track:5GXAXm5YOmYT0kL5jHvYBt
+308,Out of Time,The Weeknd,0.66,0.62,93,0,Chill,spotify:track:2SLwbpExuoBDZBpjfefCtV
+309,Can't Feel My Face,The Weeknd,0.78,0.78,108,0,Refresh,spotify:track:22VdIZQfgXJea34mQxlt81
+310,Uptown Funk,Mark Ronson,0.92,0.88,115,0,Party,spotify:track:32OlwWuMpZ6b0aN2RZOeMS
+311,24K Magic,Bruno Mars,0.88,0.84,107,0,Party,spotify:track:6b8Be6ljOzmkOmFslEb23P
+312,Treasure,Bruno Mars,0.9,0.82,116,0,Party,spotify:track:55h7vJchibLdUkxdlX3fK7
+313,Just the Way You Are,Bruno Mars,0.76,0.72,109,0,Refresh,spotify:track:47Slg6LuqLaX0VodpSCvPt
+314,Locked Out of Heaven,Bruno Mars,0.82,0.86,144,0,Party,spotify:track:3w3y8KPTfNeOKPiqUTakBh
+315,Leave The Door Open,Silk Sonic,0.72,0.58,74,0,Chill,spotify:track:02VBYrHfVwfEWXk5DXyf0T
+316,Die With A Smile,Lady Gaga,0.54,0.62,79,0,Emotional,spotify:track:7so0lgd0zP2Sbgs2d7a1SZ
+317,APT.,ROSÉ,0.9,0.9,149,0,Party,spotify:track:5vNRhkKd0yEAg8suGBpjeY
+318,Levitating,Dua Lipa,0.86,0.84,103,0,Party,spotify:track:39LLxExYz6ewLAcYrzQQyP
+319,Don't Start Now,Dua Lipa,0.82,0.8,124,0,Refresh,spotify:track:3PfIrDoz19wz7qK7tYeu62
+320,Houdini,Dua Lipa,0.76,0.82,117,0,Focus,spotify:track:6D8y7Bck8h11byRY88Pt2z
+321,Dance The Night,Dua Lipa,0.84,0.84,110,0,Party,spotify:track:1vYXt7VSjH9JIM5oRRo7vA
+322,Sugar,Maroon 5,0.84,0.78,120,0,Refresh,spotify:track:6eV7eK07znOHcKz3bzEmpS
+323,Payphone,Maroon 5,0.68,0.76,110,0,Refresh,spotify:track:1XGmzt0PVuFgQYYnV2It7A
+324,Memories,Maroon 5,0.58,0.44,91,0,Chill,spotify:track:4cktbXiXOapiLBMprHFErI
+325,Moves Like Jagger,Maroon 5,0.86,0.84,128,0,Party,spotify:track:7pYfyrMNPn3wtoCyqcTVoI
+326,Sunday Morning,Maroon 5,0.76,0.6,88,0,Chill,spotify:track:5qII2n90lVdPDcgXEEVHNy
+327,Shape of You,Ed Sheeran,0.82,0.68,96,0,Refresh,spotify:track:7qiZfU4dY1lWllzX7mPBI3
+328,Bad Habits,Ed Sheeran,0.72,0.86,126,0,Focus,spotify:track:3rmo8F54jFF8OgYsqTxm5d
+329,Thinking Out Loud,Ed Sheeran,0.58,0.44,79,0,Chill,spotify:track:34gCuhDGsG4bRPIf9bb02f
+330,Perfect,Ed Sheeran,0.52,0.45,95,0,Emotional,spotify:track:0tgVpDi06FyKpA1z0VMD4v
+331,Shivers,Ed Sheeran,0.8,0.86,141,0,Party,spotify:track:50nfwKoDiSYg8zOCREWAm5
+332,Shake It Off,Taylor Swift,0.92,0.88,160,0,Party,spotify:track:1CiVz2WkmZRwhU3A6J2Gjz
+333,Cruel Summer,Taylor Swift,0.74,0.78,170,0,Refresh,spotify:track:1BxfuPKGuaTgP7aM0Bbdwr
+334,Anti-Hero,Taylor Swift,0.62,0.64,97,0,Refresh,spotify:track:0V3wPSX9ygBnCm8psDIegu
+335,Style,Taylor Swift,0.68,0.76,95,0,Refresh,spotify:track:4D7kxLhSz7siCOw7KA5rQn
+336,Blank Space,Taylor Swift,0.7,0.68,96,0,Refresh,spotify:track:1kHEuJRasudLhjvnbfc4yS
+337,Love Story,Taylor Swift,0.72,0.74,119,0,Refresh,spotify:track:5hnJCRSo4pxRsaEwT9YusG
+338,STAY,The Kid LAROI,0.78,0.88,170,0,Party,spotify:track:5HCyWlXZPP0y6Gqq8TgA20
+339,Peaches,Justin Bieber,0.76,0.68,90,0,Chill,spotify:track:4iJyoBOLtHqaGxP12qzhQI
+340,Love Yourself,Justin Bieber,0.56,0.38,100,0,Chill,spotify:track:50kpGaPAhYJ3sGmk6vplg0
+341,Sorry,Justin Bieber,0.8,0.76,100,0,Refresh,spotify:track:09CtPGIpYB4BrO8qb1RGsF
+342,What Do You Mean?,Justin Bieber,0.74,0.7,125,0,Refresh,spotify:track:4B0JvthVoAAuygILe3n4Bs
+343,As It Was,Harry Styles,0.74,0.76,174,0,Refresh,spotify:track:4Dvkj6JhhA12EX05fT7y2e
+344,Watermelon Sugar,Harry Styles,0.82,0.8,95,0,Refresh,spotify:track:6UelLqGlWMcVH1E5c4H7lY
+345,Adore You,Harry Styles,0.76,0.78,99,0,Refresh,spotify:track:3jjujdWJ72nww5eGnfs2E7
+346,Late Night Talking,Harry Styles,0.78,0.72,115,0,Refresh,spotify:track:1qEmFfgcLObUfQm0j1W2CK
+347,Espresso,Sabrina Carpenter,0.84,0.78,104,0,Refresh,spotify:track:2HRqTpkrJO5ggZyyK6NPWz
+348,Please Please Please,Sabrina Carpenter,0.72,0.66,107,0,Refresh,spotify:track:2tHwzyyOLoWSFqYNjeVMzj
+349,BIRDS OF A FEATHER,Billie Eilish,0.7,0.66,105,0,Refresh,spotify:track:6dOtVTDdiauQNBQEDOtlAB
+350,bad guy,Billie Eilish,0.64,0.58,135,0,Focus,spotify:track:2Fxmhks0bxGSBdJ92vM42m
+351,lovely,Billie Eilish,0.3,0.32,115,0,Emotional,spotify:track:0u2P5u6lvoDfwTYjAADbn4
+352,What Was I Made For?,Billie Eilish,0.28,0.22,78,0,Emotional,spotify:track:6wf7Yu7cxBSPrRlWeSeK0Q
+353,Happier Than Ever,Billie Eilish,0.42,0.68,81,0,Emotional,spotify:track:4RVwu0g32PAqgUiJoXsdF8
+354,Ocean Eyes,Billie Eilish,0.36,0.38,145,0,Chill,spotify:track:7hDVYcQq6MxkdJGweuCtl9
+355,flowers,Miley Cyrus,0.76,0.7,118,0,Refresh,spotify:track:7DSAEUvxU8FajXtRloy8M0
+356,Party In The U.S.A.,Miley Cyrus,0.86,0.84,96,0,Party,spotify:track:3E7dfMvvCLUddWissuqMwr
+357,good 4 u,Olivia Rodrigo,0.74,0.9,167,0,Party,spotify:track:4ZtFanR9U6ndgddUvNcjcG
+358,drivers license,Olivia Rodrigo,0.34,0.44,144,0,Emotional,spotify:track:5wANPM4fQCJwkGd4rN57mH
+359,vampire,Olivia Rodrigo,0.48,0.72,135,0,Emotional,spotify:track:1kuGVB7EU95pJObxwvfwKS
+360,7 rings,Ariana Grande,0.68,0.6,140,0,Focus,spotify:track:6ocbgoVGwYJhOv1GgI9NsF
+361,"thank u, next",Ariana Grande,0.72,0.66,107,0,Refresh,spotify:track:3e9HZxeyfWwjeyPAMmWSSQ
+362,we can't be friends (wait for your love),Ariana Grande,0.66,0.68,116,0,Refresh,spotify:track:51ZQ1vr10ffzbwIjDCwqm4
+363,One Kiss,Calvin Harris,0.8,0.86,124,0,Party,spotify:track:76dIZzTdrNO15mGBrU3MHi
+364,Summer,Calvin Harris,0.84,0.9,128,0,Party,spotify:track:6YUTL4dYpB9xZO5qExPf05
+365,Feel So Close,Calvin Harris,0.82,0.92,128,0,Party,spotify:track:7KwxVnKZeEI50gGYLYoAHM
+366,This Is What You Came For,Calvin Harris,0.76,0.88,124,0,Party,spotify:track:0azC730Exh71aQlOt9Zj3y
+367,Closer,The Chainsmokers,0.74,0.76,95,0,Refresh,spotify:track:7BKLCZ1jbUBVqRi2FVlTVw
+368,Something Just Like This,The Chainsmokers,0.68,0.84,103,0,Refresh,spotify:track:6RUKPb4LETWmmr3iAEQktW
+369,Paris,The Chainsmokers,0.6,0.66,100,0,Refresh,spotify:track:72jbDTw1piOOj770jWNeaG
+370,Roses,The Chainsmokers,0.64,0.72,100,0,Refresh,spotify:track:6O6M7pJLABmfBRoGZMu76Y
+371,Wake Me Up,Avicii,0.8,0.88,124,0,Party,spotify:track:3B0irDyS69y5eAz15xV2Ee
+372,Levels,Avicii,0.86,0.94,126,0.05,Party,spotify:track:5B03nSG8pLE48jh7kmasuL
+373,The Nights,Avicii,0.82,0.88,126,0,Party,spotify:track:0ct6r3EGTcMLPtrXHDvVjc
+374,Waiting For Love,Avicii,0.78,0.86,128,0,Party,spotify:track:2P4OICZRVAQcYAV2JReRfj
+375,Without You,Avicii,0.74,0.88,134,0,Focus,spotify:track:6Pgkp4qUoTmJIPn7ReaGxL
+376,Titanium,David Guetta,0.66,0.9,126,0,Focus,spotify:track:79weO6yONe0oyPFWXjJroW
+377,I'm Good (Blue),David Guetta,0.84,0.92,128,0,Party,spotify:track:4uUG5RXrOk84mYEfFvj3cK
+378,Clarity,Zedd,0.68,0.88,128,0,Focus,spotify:track:60wwxj6Dd9NJlirf84wr2c
+379,Stay,Zedd,0.72,0.78,102,0,Refresh,spotify:track:6uBhi9gBXWjanegOb2Phh0
+380,The Middle,Zedd,0.78,0.82,107,0,Refresh,spotify:track:09IStsImFySgyp0pIQdqAc
+381,Faded,Alan Walker,0.44,0.68,90,0,Emotional,spotify:track:698ItKASDavgwZ3WjaWjtz
+382,Alone,Alan Walker,0.56,0.8,97,0,Focus,spotify:track:3LlmKSHR3Rs0Y3KHQLAYDk
+383,Happier,Marshmello,0.66,0.82,100,0,Refresh,spotify:track:7BqHUALzNBTanL6OvsqmC1
+384,Silence,Marshmello,0.58,0.78,142,0,Focus,spotify:track:7vGuf3Y35N4wmASOKLUVVU
+385,Animals,Martin Garrix,0.64,0.94,128,0.65,Focus,spotify:track:0A9mHc7oYUoCECqByV8cQR
+386,Scared to Be Lonely,Martin Garrix,0.56,0.78,138,0,Focus,spotify:track:3ebXMykcMXOcLeJ9xZ17XH
+387,Lean On,Major Lazer,0.8,0.82,98,0,Party,spotify:track:01aTsQoKoeXofSTvKuunzv
+388,Get Lucky,Daft Punk,0.86,0.78,116,0,Refresh,spotify:track:2Foc5Q5nqNiosCNqttzHof
+389,One More Time,Daft Punk,0.88,0.88,123,0,Party,spotify:track:0DiWol3AO6WpXZgp0goxAV
+390,"Harder, Better, Faster, Stronger",Daft Punk,0.76,0.82,123,0,Focus,spotify:track:5W3cjX2J3tjhG8zb6u0qHn
+391,Instant Crush,Daft Punk,0.58,0.66,110,0,Chill,spotify:track:5o126gjHW5VqsPQb7Rf2IM
+392,Midnight City,M83,0.68,0.84,105,0.05,Refresh,spotify:track:6GyFP1nfCDB8lbD2bG0Hq9
+393,Don't Stop Me Now,Queen,0.92,0.9,156,0,Party,spotify:track:1NHWG8zxSEypSRF3UufrnO
+394,Bohemian Rhapsody,Queen,0.54,0.68,71,0,Emotional,spotify:track:2JiDi0qAXsPwhPqA2qaKGt
+395,Another One Bites The Dust,Queen,0.78,0.72,110,0,Focus,spotify:track:1KPuohcXPmJYQfdyg9zKmR
+396,We Will Rock You,Queen,0.7,0.8,81,0,Focus,spotify:track:2ELSVi4kwWOXgxiIC592tJ
+397,Viva La Vida,Coldplay,0.68,0.82,138,0,Refresh,spotify:track:2LnmFzNEQ2N79WVCWQzKwz
+398,Yellow,Coldplay,0.52,0.66,87,0,Emotional,spotify:track:3AJwUDP919kvQ9QcozQPxg
+399,A Sky Full of Stars,Coldplay,0.76,0.86,125,0,Party,spotify:track:0FDzzruyVECATHXKHFs9eJ
+400,Adventure of a Lifetime,Coldplay,0.82,0.84,112,0,Refresh,spotify:track:69uxyAqqPIsUyTO8txoP2M
+401,Fix You,Coldplay,0.36,0.48,138,0,Emotional,spotify:track:7LVHVU3tWfcxj5aiPFEW4Q
+402,Paradise,Coldplay,0.58,0.68,140,0,Refresh,spotify:track:7wBrglFVTNCcW6IhdgBkm1
+403,The Scientist,Coldplay,0.34,0.42,146,0,Emotional,spotify:track:75JFxkI2RXiU7L9VXzMkle
+404,Hymn for the Weekend,Coldplay,0.72,0.8,90,0,Refresh,spotify:track:3RiPr603aXAoi4GHyXx0uy
+405,Believer,Imagine Dragons,0.66,0.88,125,0,Focus,spotify:track:0pqnGHJpmpxLKifKRmU6WP
+406,Thunder,Imagine Dragons,0.76,0.8,168,0,Focus,spotify:track:1zB4vmk8tFRmM9UULNzbLB
+407,Bones,Imagine Dragons,0.72,0.86,114,0,Focus,spotify:track:54ipXppHLA8U4yqpOFTUhr
+408,Enemy,Imagine Dragons,0.64,0.84,77,0,Focus,spotify:track:3CIyK1V4JEJkg02E4EJnDl
+409,Demons,Imagine Dragons,0.52,0.74,90,0,Emotional,spotify:track:5qaEfEh1AtSdrdrByCP7qR
+410,Radioactive,Imagine Dragons,0.56,0.82,136,0,Focus,spotify:track:62yJjFtgkhUrXktIoSjgP2
+411,Counting Stars,OneRepublic,0.76,0.84,122,0,Refresh,spotify:track:2tpWsVSb9UEmDRxAl1zhX1
+412,I Ain't Worried,OneRepublic,0.84,0.8,140,0,Refresh,spotify:track:4h9wh7iOZ0GGn8QVp4RAOB
+413,Apologize,OneRepublic,0.44,0.6,118,0,Emotional,spotify:track:6ucR4KfvsBFWCMVFDvyKKl
+414,Wonderwall,Oasis,0.6,0.76,87,0,Refresh,spotify:track:0EjH2xRuoT9oz5QGenFxT1
+415,Don't Look Back In Anger,Oasis,0.62,0.78,82,0,Emotional,spotify:track:0XdgnNhVtII9CuS2wa90ZK
+416,Whatever,Oasis,0.68,0.74,92,0,Refresh,spotify:track:6gSaYI4Le0FArphq7Th9yN
+417,In the End,Linkin Park,0.52,0.88,105,0,Focus,spotify:track:60a0Rd6pjrkxjPbaKzXjfq
+418,Numb,Linkin Park,0.48,0.9,110,0,Focus,spotify:track:2nLtzopw4rPReszdYBJU6h
+419,The Emptiness Machine,Linkin Park,0.6,0.94,184,0,Focus,spotify:track:1EDPVGbyPKJPeGqATwXZvN
+420,Faint,Linkin Park,0.56,0.96,135,0,Focus,spotify:track:4Yf5bqU3NK4kNOypcrLYwU
+421,What I've Done,Linkin Park,0.54,0.88,120,0,Focus,spotify:track:4kfm1uI9QGaoN9qm6CkAMn
+422,Basket Case,Green Day,0.78,0.94,170,0,Party,spotify:track:0zWuOowhDnhikrtBH5w9eT
+423,American Idiot,Green Day,0.76,0.96,186,0,Focus,spotify:track:6nTiIhLmQ3FWhvrGafw2zj
+424,Wake Me Up When September Ends,Green Day,0.44,0.68,105,0,Emotional,spotify:track:1AdMYuMFHwmBYiDKA59fjN
+425,21 Guns,Green Day,0.5,0.74,159,0,Emotional,spotify:track:64yrDBpcdwEdNY9loyEGbX
+426,Smells Like Teen Spirit,Nirvana,0.58,0.92,117,0,Focus,spotify:track:4CeeEOM32jQcH3eN9Q2dGj
+427,Californication,Red Hot Chili Peppers,0.64,0.76,96,0,Refresh,spotify:track:5umTOX1YQ2WXyxO6AI3nEY
+428,Can't Stop,Red Hot Chili Peppers,0.8,0.92,91,0,Party,spotify:track:6ojiTSzyv2qPMWqyhUKAqz
+429,Dani California,Red Hot Chili Peppers,0.76,0.9,96,0,Refresh,spotify:track:10Nmj3JCNoMeBQ87uw5j8k
+430,Under the Bridge,Red Hot Chili Peppers,0.52,0.58,84,0,Emotional,spotify:track:3d9DChrdc6BOeFsbrZ3Is0
+431,Snow (Hey Oh),Red Hot Chili Peppers,0.68,0.86,105,0,Focus,spotify:track:2aibwv5hGXSgw7Yru8IYTO
+432,Mr. Brightside,The Killers,0.72,0.92,148,0,Party,spotify:track:003vvx7Niy0yvhvHt4a68B
+433,Seven Nation Army,The White Stripes,0.64,0.82,124,0,Focus,spotify:track:3dPQuX8Gs42Y7b454ybpMR
+434,Do I Wanna Know?,Arctic Monkeys,0.56,0.68,85,0,Focus,spotify:track:5FVd6KXrgO9B3JPmC8OPst
+435,505,Arctic Monkeys,0.52,0.66,140,0,Emotional,spotify:track:0BxE4FqsDD1Ot4YuBXwAPp
+436,R U Mine?,Arctic Monkeys,0.64,0.86,97,0,Focus,spotify:track:2AT8iROs4FQueDv2c8q2KE
+437,High Hopes,Panic! At The Disco,0.82,0.9,82,0,Party,spotify:track:1rqqCSm0Qe4I9rUvWncaom
+438,Shut Up and Dance,WALK THE MOON,0.88,0.9,128,0,Party,spotify:track:4kbj5MwxO1bq9wjT5g9HaA
+439,Pompeii,Bastille,0.74,0.86,127,0,Refresh,spotify:track:4Ub8UsjWuewQrPhuepfVpd
+440,Safe And Sound,Capital Cities,0.84,0.84,118,0,Party,spotify:track:5JVbvCHX10U2pLa5DEqGav
+441,Heat Waves,Glass Animals,0.64,0.68,81,0,Chill,spotify:track:3USxtqRwSYz57Ewm6wWRMp
+442,Sweater Weather,The Neighbourhood,0.54,0.64,124,0,Emotional,spotify:track:2QjOHCTQ1Jl3zawyYOpxh6
+443,Africa,TOTO,0.76,0.72,93,0,Refresh,spotify:track:2374M0fQpWi3dLnB54qaLX
+444,Take on Me,a-ha,0.86,0.88,169,0,Party,spotify:track:2WfaOiMkCvy7F5fcp2zZ8L
+445,Every Breath You Take,The Police,0.6,0.58,117,0,Chill,spotify:track:1JSTJqkT5qHq8MDJnJbRE1
+446,Hotel California,Eagles,0.58,0.64,74,0,Chill,spotify:track:40riOy7x9W7GXjyGp4pjAv
+447,September,"Earth, Wind & Fire",0.94,0.86,126,0,Party,spotify:track:3kXoKlD84c6OmIcOLfrfEs
+448,Boogie Wonderland,"Earth, Wind & Fire",0.9,0.88,132,0,Party,spotify:track:6ztstiyZL6FXzh4aG46ZPD
+449,Let's Groove,"Earth, Wind & Fire",0.88,0.82,125,0,Party,spotify:track:3koCCeSaVUyrRo3N2gHrd8
+450,Virtual Insanity,Jamiroquai,0.8,0.76,92,0,Refresh,spotify:track:4UQDZlZhGUDoYMohwrY28v
+451,Cosmic Girl,Jamiroquai,0.84,0.84,120,0,Refresh,spotify:track:6y0Etr2KJr0sdcEp7ajoUK
+452,Billie Jean,Michael Jackson,0.84,0.78,117,0,Refresh,spotify:track:7J1uxwnxfQLu4APicE5Rnj
+453,Beat It,Michael Jackson,0.82,0.86,139,0,Focus,spotify:track:3BovdzfaX4jb5KFQwoPfAw
+454,Smooth Criminal,Michael Jackson,0.8,0.88,118,0,Focus,spotify:track:5T7ywazdGIydr6JCW6t02j
+455,Sunflower,Post Malone,0.76,0.58,90,0,Chill,spotify:track:3KkXRkHbMCARz0aVfEt68P
+456,Circles,Post Malone,0.68,0.74,120,0,Refresh,spotify:track:21jGcNKet2qwijlDFuPiPb
+457,Congratulations,Post Malone,0.64,0.72,123,0,Focus,spotify:track:3a1lNhkSLSkpJE4MSHpDu9
+458,Chemical,Post Malone,0.74,0.8,170,0,Refresh,spotify:track:5w40ZYhbBMAlHYNDaVJIUu
+459,God's Plan,Drake,0.66,0.58,77,0,Chill,spotify:track:6DCZcSspjsKoFjzjrWoCdn
+460,One Dance,Drake,0.76,0.68,104,0,Refresh,spotify:track:1zi7xx7UVEFkmKfv06H8x0
+461,Passionfruit,Drake,0.68,0.52,112,0,Chill,spotify:track:5mCPDVBb16L4XQwDdbRUpz
+462,HUMBLE.,Kendrick Lamar,0.62,0.78,150,0,Focus,spotify:track:7KXjTSCq5nL1LoYtL7XAwS
+463,All The Stars,Kendrick Lamar,0.64,0.72,97,0,Refresh,spotify:track:3GCdLUSnKSMJhs4Tj6CV3s
+464,luther (with sza),Kendrick Lamar,0.66,0.6,138,0,Chill,spotify:track:2CGNAOSuO1MEFCbBRgUzjd
+465,Kill Bill,SZA,0.62,0.64,89,0,Chill,spotify:track:1Qrg8KqiBpW07V7PNxwwwL
+466,Snooze,SZA,0.58,0.56,143,0,Chill,spotify:track:4iZ4pt7kvcaH6Yo8UoZ4s2
+467,Good Days,SZA,0.56,0.5,121,0,Chill,spotify:track:4PMqSO5qyjpvzhlLI5GnID
+468,Pink + White,Frank Ocean,0.62,0.52,160,0,Chill,spotify:track:3xKsf9qdS1CyvXSMEid6g8
+469,Lost,Frank Ocean,0.72,0.64,123,0,Refresh,spotify:track:3GZD6HmiNUhxXYf8Gch723
+470,Thinkin Bout You,Frank Ocean,0.48,0.42,130,0,Emotional,spotify:track:7DfFc7a6Rwfi3YQMRbDMau
+471,Best Part (feat. H.E.R.),Daniel Caesar,0.54,0.36,75,0,Chill,spotify:track:1Q7EgiMOuwDcB0PJC6AzON
+472,Get You (feat. Kali Uchis),Daniel Caesar,0.52,0.4,74,0,Chill,spotify:track:2uP6t2J5MEwhr9rDkAAzwh
+473,Always,Daniel Caesar,0.48,0.42,68,0,Emotional,spotify:track:2LlOeW5rVcvl3QcPNPcDus
+474,I Like Me Better,Lauv,0.74,0.64,92,0,Refresh,spotify:track:4MagTPnkPiDuIa4P8GtW1b
+475,Paris in the Rain,Lauv,0.64,0.46,100,0,Chill,spotify:track:2WdAV1VqmllcEznKlVOFxG
+476,Steal The Show,Lauv,0.72,0.66,98,0,Refresh,spotify:track:0SccFtYdj75y6lL2OW10Cf
+477,ILYSB,LANY,0.66,0.62,100,0,Chill,spotify:track:2btKtacOXuMtC9WjcNRvAA
+478,Malibu Nights,LANY,0.42,0.46,96,0,Emotional,spotify:track:0Eqg0CQ7bK3RQIMPw1A7pl
+479,Day 1 ◑,HONNE,0.7,0.56,93,0,Chill,spotify:track:6ZzYETKetIfNUsZUb23jgG
+480,Location Unknown ◐,HONNE,0.62,0.52,92,0,Chill,spotify:track:43kiDtoYD0nDJYxzQwclpT
+481,It Runs Through Me,Tom Misch,0.76,0.64,96,0,Chill,spotify:track:0vMctOnb4YNIvbqgkbWNDy
+482,Movie,Tom Misch,0.58,0.44,80,0,Chill,spotify:track:0kKrJbP4oATz98qQp2iXeC
+483,South of the River,Tom Misch,0.8,0.72,114,0,Refresh,spotify:track:1ZwejHvd2KmKCWHn9HpAEw
+484,Disco Yes,Tom Misch,0.82,0.74,117,0,Refresh,spotify:track:2fvdQ1Uq04qE4RLN5zKBXS
+485,Easily,Bruno Major,0.5,0.34,116,0,Chill,spotify:track:0RnxpSzxzwZgFQ0NahQr9K
+486,Nothing,Bruno Major,0.52,0.3,82,0,Chill,spotify:track:1lORkxEMmsCZqhoxcmk3A3
+487,Sunday Best,Surfaces,0.86,0.68,112,0,Refresh,spotify:track:1qYKWcEOrh2tM8PlgIm8K1
+488,Comethru,Jeremy Zucker,0.64,0.46,94,0,Chill,spotify:track:18uwL0vNUanqZH0ro2QcOP
+489,talk is overrated,Jeremy Zucker,0.56,0.44,85,0,Chill,spotify:track:7cflqPPi3zWfLFRRBTWeh6
+490,2 Soon,keshi,0.52,0.48,128,0,Chill,spotify:track:5SlU0Yhi51jobhEiGE4xDv
+491,LIMBO,keshi,0.5,0.52,144,0,Emotional,spotify:track:2bdVgAQgosGUJoViVDNeOV
+492,UNDERSTAND,keshi,0.48,0.44,86,0,Chill,spotify:track:72sfmdpuO5r8cBDgs7MqZZ
+493,double take,dhruv,0.56,0.46,109,0,Chill,spotify:track:47isJpIIO8m7BJEhiFhnaf
+494,golden hour,JVKE,0.54,0.62,94,0,Emotional,spotify:track:6KxgptZSrQC4Vv21ZBOG7S
+495,Dynamite,BTS,0.88,0.86,114,0,Party,spotify:track:5QDLhrAOJJdNAmCTJ8xMyW
+496,Butter,BTS,0.86,0.82,110,0,Party,spotify:track:6jjYDGxVJsWS0a5wlVF5vS
+497,Permission to Dance,BTS,0.86,0.82,125,0,Party,spotify:track:3XYRV7ZSHqIRDG87DKTtry
+498,Boy With Luv,BTS,0.84,0.86,120,0,Party,spotify:track:4a9tbd947vo9K8Vti9JwcI
+499,Spring Day,BTS,0.48,0.68,107,0,Emotional,spotify:track:2j1fFjWHCI9KJSwcuYAOyF
+500,Seven (feat. Latto),Jung Kook,0.8,0.82,125,0,Refresh,spotify:track:2HRgqmZQC0MC7GeNuDIXHN
