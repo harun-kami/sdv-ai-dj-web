@@ -242,6 +242,12 @@ const RATING_LABELS: Record<number, string> = {
   5: "5: とても合っている",
 };
 
+const EMERGENCY_LABELS: Record<Exclude<EmergencyKey, "none">, string> = {
+  brake: "急ブレーキ対応（心音スロー＆Chill）",
+  drowsy: "眠気検知対応（高覚醒＆アップテンポ）",
+  fatigue: "疲労蓄積対応（中テンポ＆Refresh）",
+};
+
 const clamp = (val: number, min: number, max: number) =>
   Math.min(max, Math.max(min, val));
 
@@ -297,14 +303,17 @@ export default function Home() {
   const [who, setWho] = useState<WhoKey>("alone");
   const [mood, setMood] = useState<MoodKey>("relax");
 
-  // コンテキスト（標本調査対象：時間帯・天気・走行状況）
+  // コンテキスト（時間帯・天気・走行状況）
   const [time, setTime] = useState<TimeKey>("noon");
   const [weather, setWeather] = useState<WeatherKey>("clear");
   const [drive, setDrive] = useState<DriveKey>("normal");
 
-  // 例外（緊急割り込み：拡張A）
-  const [emergency, setEmergency] = useState<EmergencyKey>("none");
-  const [emergencyAlertOpen, setEmergencyAlertOpen] = useState<boolean>(false);
+  // ★割り込み制御ステート
+  // pendingEmergency: 今の曲は継続し、次の1曲で割り込み対応曲を流す予約
+  // activeEmergency: 今まさに割り込み対応曲を流している状態（次へ進むと自動で "none" に復帰）
+  const [pendingEmergency, setPendingEmergency] = useState<EmergencyKey>("none");
+  const [activeEmergency, setActiveEmergency] = useState<EmergencyKey>("none");
+  const [alertMessage, setAlertMessage] = useState<string | null>(null);
 
   // ISO原理ステップ（1〜3曲目）＆ 再生済み曲リスト
   const [isoStep, setIsoStep] = useState<number>(1);
@@ -364,8 +373,9 @@ export default function Home() {
     setDrive(preset.drive);
     setWho(preset.recommendedWho);
     setMood(preset.recommendedMood);
-    setEmergency("none");
-    setEmergencyAlertOpen(false);
+    setPendingEmergency("none");
+    setActiveEmergency("none");
+    setAlertMessage(null);
   };
 
   // ==========================================
@@ -445,37 +455,30 @@ export default function Home() {
     let targetVibe = moodRule.vibe;
     let instRule = moodRule.instRule;
 
-    // 6. 最優先：緊急割り込み（Whoの壁も一時解除して強制上書き）
-    let emergencyMessage = "";
-    if (emergency === "drowsy") {
+    // 6. ★現在アクティブな割り込み対応曲のときだけパラメータを上書き
+    if (activeEmergency === "drowsy") {
       targetV = startV;
       targetE = 0.85;
       targetBpm = 135;
       instRule = (i) => i < 0.3;
       targetVibe = "Party";
-      emergencyMessage =
-        "【強い警告音】眠気・注意散漫を検知しました。安全のため、覚醒を促すアップテンポな楽曲へ切り替えます。";
-    } else if (emergency === "brake") {
+    } else if (activeEmergency === "brake") {
       targetV = clamp(startV + 0.2, 0.0, 1.0);
       targetE = clamp(startE - 0.3, 0.0, 1.0);
       targetBpm = 72;
       instRule = (i) => i > 0.5;
       targetVibe = "Chill";
-      emergencyMessage =
-        "【マイルド音声】急ブレーキを検知しました。落ち着いて運転を続けてください。心拍数を落ち着かせるスローな楽曲へ切り替えます。";
-    } else if (emergency === "fatigue") {
+    } else if (activeEmergency === "fatigue") {
       targetV = clamp(startV + 0.1, 0.0, 1.0);
       targetE = clamp(startE + 0.15, 0.0, 1.0);
       targetBpm = clamp(targetBpm, 100, 120);
       instRule = (i) => i < 0.5;
       targetVibe = "Refresh";
-      emergencyMessage =
-        "【休憩提案音声】長時間の運転を検知しました。適度に休憩を取りましょう。疲労軽減に適した中テンポ曲へ切り替えます。";
     }
 
-    // 7. Whoフィルター（緊急時は無効化）＆ 未再生曲優先
+    // 7. Whoフィルター（割り込み対応曲のときだけ一時無効化）＆ 未再生曲優先
     const whoFiltered =
-      emergency !== "none"
+      activeEmergency !== "none"
         ? tracks
         : tracks.filter((t) => {
             const inV =
@@ -530,24 +533,43 @@ export default function Home() {
       targetBpm,
       targetVibe,
       isClipped,
-      emergencyMessage,
       filteredCount: whoFiltered.length,
       ranked: scored.slice(0, 5),
     };
-  }, [tracks, who, mood, time, weather, drive, emergency, isoStep, playedIds]);
+  }, [
+    tracks,
+    who,
+    mood,
+    time,
+    weather,
+    drive,
+    activeEmergency,
+    isoStep,
+    playedIds,
+  ]);
 
   const activeItem =
     calculation.ranked.find((r) => r.track.id === selectedTrackId) ||
     calculation.ranked[0];
 
   // ==========================================
-  // 拡張A：緊急割り込み発火
+  // 拡張A：割り込み発火（今の曲は変えず、音声後に自動復帰＆次曲を予約）
   // ==========================================
   const triggerEmergency = (type: Exclude<EmergencyKey, "none">) => {
-    setEmergency(type);
-    setEmergencyAlertOpen(true);
-    setSelectedTrackId(null);
+    const speechMap = {
+      drowsy:
+        "眠気を検知しました。安全のため、次の曲から覚醒を促すアップテンポな楽曲へ切り替えます。",
+      brake:
+        "急ブレーキを検知しました。落ち着いて運転してください。次の曲から心拍数を落ち着かせるスローな楽曲へ切り替えます。",
+      fatigue:
+        "長時間の運転を検知しました。適度に休憩を取りましょう。次の曲からリフレッシュできる楽曲へ切り替えます。",
+    };
 
+    // 今の曲はそのまま維持し、次の1曲に割り込み対応曲を予約
+    setPendingEmergency(type);
+    setAlertMessage(speechMap[type]);
+
+    // 警告音（Web Audio API）
     try {
       const AudioCtx =
         window.AudioContext ||
@@ -574,25 +596,26 @@ export default function Home() {
       // ignore
     }
 
-    const speechMap = {
-      drowsy:
-        "眠気を検知しました。安全のため、覚醒を促すアップテンポな楽曲へ切り替えます。",
-      brake:
-        "急ブレーキを検知しました。落ち着いて運転してください。心拍数を落ち着かせるスローな楽曲へ切り替えます。",
-      fatigue:
-        "長時間の運転を検知しました。休憩をおすすめします。リフレッシュできる楽曲へ切り替えます。",
-    };
+    // 音声案内再生 → 終了したら自動でアラートを閉じて元の曲の画面へ戻る
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(speechMap[type]);
       utter.lang = "ja-JP";
       utter.rate = 1.05;
+      utter.onend = () => {
+        setAlertMessage(null);
+      };
+      utter.onerror = () => {
+        setAlertMessage(null);
+      };
       window.speechSynthesis.speak(utter);
+    } else {
+      setTimeout(() => setAlertMessage(null), 4000);
     }
   };
 
   // ==========================================
-  // 評価記録（ローカルログ＋Supabase保存）＆ 自動で次曲へ
+  // 評価記録 ＆ 次の曲へ（予約があれば割り込み曲へ、その後は通常軌道へ自動復帰）
   // ==========================================
   const recordAndAdvance = async (eventType: "EVAL" | "SKIP") => {
     if (!activeItem || saving) return;
@@ -613,7 +636,7 @@ export default function Home() {
       time_of_day: time,
       weather,
       drive_mode: drive,
-      emergency,
+      emergency: activeEmergency,
       iso_step: isoStep,
       target_valence: Number(calculation.targetV.toFixed(3)),
       target_energy: Number(calculation.targetE.toFixed(3)),
@@ -629,10 +652,10 @@ export default function Home() {
       spotify_id: activeItem.track.spotifyId ?? "",
     };
 
-    // 1. CSV出力用のローカルログには必ず追加
+    // 1. ローカルCSVログに追加
     setSessionLogs((prev) => [...prev, entry]);
 
-    // 2. Supabaseへ送信（環境変数がある場合）
+    // 2. Supabaseへ送信
     let dbWarning = "";
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -687,16 +710,37 @@ export default function Home() {
       }
     }
 
-    // 3. 再生済みリストに追加し、入力リセット＆次の曲へ自動進行
+    // 3. 再生済みリストに追加し、入力リセット
     setPlayedIds((prev) => [...prev, activeItem.track.id]);
     setSelectedTrackId(null);
     setRating(null);
     setMemo("");
 
+    // ★4. 割り込み軌道遷移ロジック
     const actionText =
       eventType === "EVAL" ? `評価「${entry.rating}」` : "スキップ";
 
-    if (isoStep < ISO_STEPS) {
+    if (pendingEmergency !== "none") {
+      // 予約されていた割り込み対応曲を次の1曲として発動（ISOステップは進める）
+      const triggered = pendingEmergency;
+      setActiveEmergency(triggered);
+      setPendingEmergency("none");
+      const nextStep = Math.min(ISO_STEPS, isoStep + 1);
+      setIsoStep(nextStep);
+      setFeedbackStatus({
+        type: dbWarning ? "error" : "success",
+        message: `${actionText}を記録 → 🚨 割り込み対応曲（${EMERGENCY_LABELS[triggered]}）へ切り替えました ${dbWarning}`,
+      });
+    } else if (activeEmergency !== "none") {
+      // 割り込み対応曲が終わったので、自動で本来の選曲軌道へ復帰！
+      setActiveEmergency("none");
+      const nextStep = Math.min(ISO_STEPS, isoStep + 1);
+      setIsoStep(nextStep);
+      setFeedbackStatus({
+        type: dbWarning ? "error" : "success",
+        message: `割り込み対応曲の${actionText}を記録 → 本来の選曲軌道（${nextStep}曲目）へ復帰しました ${dbWarning}`,
+      });
+    } else if (isoStep < ISO_STEPS) {
       const nextStep = isoStep + 1;
       setIsoStep(nextStep);
       setFeedbackStatus({
@@ -706,7 +750,7 @@ export default function Home() {
     } else {
       setFeedbackStatus({
         type: dbWarning ? "error" : "success",
-        message: `${ISO_STEPS}曲目の${actionText}を記録しました（全3曲完了！右上の「実験終了」またはCSV出力を押せます） ${dbWarning}`,
+        message: `${ISO_STEPS}曲目の${actionText}を記録しました（全3曲完了！「1セット終了」またはCSV出力を押せます） ${dbWarning}`,
       });
     }
 
@@ -714,7 +758,7 @@ export default function Home() {
   };
 
   // ==========================================
-  // CSV エクスポート（ワンクリック出力）
+  // CSV エクスポート
   // ==========================================
   const handleExportCsv = () => {
     if (sessionLogs.length === 0) return;
@@ -745,8 +789,9 @@ export default function Home() {
     setSelectedTrackId(null);
     setRating(null);
     setMemo("");
-    setEmergency("none");
-    setEmergencyAlertOpen(false);
+    setPendingEmergency("none");
+    setActiveEmergency("none");
+    setAlertMessage(null);
     setFeedbackStatus(null);
     setPhase("running");
   };
@@ -793,7 +838,7 @@ export default function Home() {
                 </button>
                 <button
                   onClick={() => {
-                    setEmergencyAlertOpen(false);
+                    setAlertMessage(null);
                     setPhase("finished");
                   }}
                   className="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-700 hover:bg-rose-600 text-white"
@@ -932,21 +977,35 @@ export default function Home() {
                   : "lg:col-span-12 max-w-3xl mx-auto w-full space-y-4"
               }
             >
-              {/* 拡張A：緊急割り込みオーバーレイ */}
-              {emergencyAlertOpen && (
-                <div className="bg-rose-950 border-2 border-rose-500 rounded-2xl p-6 space-y-4 animate-pulse">
-                  <div className="text-xs font-bold text-rose-300 uppercase tracking-widest">
-                    🚨 拡張A：緊急イベント割り込み（再生を即座停止中）
+              {/* 音声案内中バナー（終了すると自動で閉じる） */}
+              {alertMessage && (
+                <div className="bg-rose-950 border-2 border-rose-500 rounded-2xl p-5 space-y-3 animate-pulse">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-rose-300 uppercase tracking-widest">
+                      🚨 割り込み音声案内を再生中...（終了後に自動で元の画面へ戻ります）
+                    </span>
+                    <button
+                      onClick={() => setAlertMessage(null)}
+                      className="text-xs text-rose-200 underline"
+                    >
+                      今すぐ閉じる
+                    </button>
                   </div>
-                  <p className="text-base font-bold text-white">
-                    {calculation.emergencyMessage}
-                  </p>
-                  <button
-                    onClick={() => setEmergencyAlertOpen(false)}
-                    className="w-full py-3 rounded-xl bg-white text-rose-950 font-extrabold hover:bg-rose-100 transition"
-                  >
-                    危険状態を解除し、安全対応楽曲の再生を再開する
-                  </button>
+                  <p className="text-base font-bold text-white">{alertMessage}</p>
+                </div>
+              )}
+
+              {/* 次曲予約中／現在割り込み対応中ステータス表示 */}
+              {pendingEmergency !== "none" && !alertMessage && (
+                <div className="bg-amber-950/80 border border-amber-500 rounded-xl px-4 py-2.5 text-xs text-amber-200 font-semibold">
+                  ⏳ 割り込み予約中：今の曲の続きを再生後、次の1曲は「
+                  {EMERGENCY_LABELS[pendingEmergency]}」へ切り替わります。
+                </div>
+              )}
+              {activeEmergency !== "none" && (
+                <div className="bg-rose-950/80 border border-rose-500 rounded-xl px-4 py-2.5 text-xs text-rose-200 font-semibold">
+                  🚨 割り込み対応曲を再生中（{EMERGENCY_LABELS[activeEmergency]}
+                  ）※この曲の次は自動で本来の軌道に戻ります。
                 </div>
               )}
 
@@ -1007,9 +1066,9 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* 楽曲プレイヤー ＆ 5段階評価エリア */}
+              {/* 楽曲プレイヤー ＆ 5段階評価エリア（iframeを消さずに保持） */}
               <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-                {activeItem && !emergencyAlertOpen ? (
+                {activeItem ? (
                   <>
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -1038,7 +1097,7 @@ export default function Home() {
 
                     {activeItem.track.spotifyId ? (
                       <iframe
-                        key={`${isoStep}-${activeItem.track.spotifyId}`}
+                        key={`${isoStep}-${activeEmergency}-${activeItem.track.spotifyId}`}
                         src={`https://open.spotify.com/embed/track/${activeItem.track.spotifyId}?utm_source=generator&theme=0`}
                         width="100%"
                         height="152"
@@ -1056,7 +1115,7 @@ export default function Home() {
                     <div className="pt-3 border-t border-slate-800 space-y-3">
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-slate-300 font-semibold">
-                          1曲目の評価（1: 全く合っていない 〜 5: とても合っている）
+                          {isoStep}曲目の評価（1: 全く合っていない 〜 5: とても合っている）
                         </span>
                         {rating !== null && (
                           <span className="text-xs text-cyan-400 font-bold">
@@ -1097,6 +1156,10 @@ export default function Home() {
                         >
                           {saving
                             ? "記録中..."
+                            : pendingEmergency !== "none"
+                            ? "評価を記録して割り込み対応曲へ ➔"
+                            : activeEmergency !== "none"
+                            ? "評価を記録して本来の軌道へ復帰 ➔"
                             : isoStep < ISO_STEPS
                             ? "評価を記録して次の曲へ ➔"
                             : "評価を記録して3曲目完了 ✓"}
@@ -1125,9 +1188,7 @@ export default function Home() {
                   </>
                 ) : (
                   <div className="h-36 flex items-center justify-center text-sm text-slate-400">
-                    {emergencyAlertOpen
-                      ? "緊急割り込みのため再生停止中"
-                      : "選曲中..."}
+                    選曲中...
                   </div>
                 )}
               </div>
@@ -1138,7 +1199,7 @@ export default function Home() {
               <section className="lg:col-span-5 space-y-4">
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                   <h3 className="text-xs font-bold text-rose-400 uppercase tracking-wider">
-                    拡張A：緊急割り込みトリガー（音楽即停止＋音声）
+                    拡張A：緊急割り込み（音声再生 → 今の曲継続 → 次曲で対応曲）
                   </h3>
                   <div className="grid grid-cols-3 gap-2 text-xs">
                     <button
@@ -1160,15 +1221,17 @@ export default function Home() {
                       ☕ 疲労蓄積
                     </button>
                   </div>
-                  {emergency !== "none" && (
+                  {(pendingEmergency !== "none" ||
+                    activeEmergency !== "none") && (
                     <button
                       onClick={() => {
-                        setEmergency("none");
-                        setEmergencyAlertOpen(false);
+                        setPendingEmergency("none");
+                        setActiveEmergency("none");
+                        setAlertMessage(null);
                       }}
                       className="w-full text-[11px] text-slate-400 hover:text-white underline"
                     >
-                      通常走行モードへ戻す
+                      割り込み予約・対応モードを手動解除する
                     </button>
                   )}
                 </div>
