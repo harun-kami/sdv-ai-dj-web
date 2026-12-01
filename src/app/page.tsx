@@ -22,7 +22,8 @@ type WhoKey = "alone" | "partner" | "friend" | "family";
 type MoodKey = "relax" | "refresh" | "party" | "focus" | "emotional" | "auto";
 type TimeKey = "morning" | "noon" | "evening" | "night";
 type WeatherKey = "clear" | "rain" | "heavy";
-type LocationKey = "normal" | "sea" | "mountain";
+type SeasonKey = "normal" | "summer" | "winter";
+type LocationKey = "normal" | "sea" | "mountain" | "scenic";
 type DriveKey = "normal" | "jam" | "highway";
 type EmergencyKey = "none" | "drowsy" | "brake" | "fatigue";
 type Phase = "setup" | "running" | "finished";
@@ -44,13 +45,15 @@ type LogEntry = {
   mood: MoodKey;
   time_of_day: TimeKey;
   weather: WeatherKey;
+  season: SeasonKey;
   location: LocationKey;
   drive_mode: DriveKey;
   emergency: EmergencyKey;
   iso_step: number;
   target_valence: number;
   target_energy: number;
-  target_bpm: number;
+  target_bpm_min: number;
+  target_bpm_max: number;
   target_vibe: string;
   track_title: string;
   track_artist: string;
@@ -75,6 +78,7 @@ type ScenarioPreset = {
   recommendedMood: MoodKey;
   time: TimeKey;
   weather: WeatherKey;
+  season: SeasonKey;
   location: LocationKey;
   drive: DriveKey;
 };
@@ -88,6 +92,7 @@ const SCENARIOS: ScenarioPreset[] = [
     recommendedMood: "relax",
     time: "noon",
     weather: "clear",
+    season: "normal",
     location: "normal",
     drive: "normal",
   },
@@ -99,6 +104,7 @@ const SCENARIOS: ScenarioPreset[] = [
     recommendedMood: "relax",
     time: "night",
     weather: "rain",
+    season: "normal",
     location: "normal",
     drive: "jam",
   },
@@ -110,6 +116,7 @@ const SCENARIOS: ScenarioPreset[] = [
     recommendedMood: "refresh",
     time: "noon",
     weather: "clear",
+    season: "normal",
     location: "normal",
     drive: "highway",
   },
@@ -121,6 +128,7 @@ const SCENARIOS: ScenarioPreset[] = [
     recommendedMood: "emotional",
     time: "night",
     weather: "clear",
+    season: "normal",
     location: "normal",
     drive: "normal",
   },
@@ -132,6 +140,7 @@ const SCENARIOS: ScenarioPreset[] = [
     recommendedMood: "emotional",
     time: "noon",
     weather: "clear",
+    season: "normal",
     location: "normal",
     drive: "normal",
   },
@@ -143,13 +152,14 @@ const SCENARIOS: ScenarioPreset[] = [
     recommendedMood: "refresh",
     time: "noon",
     weather: "clear",
+    season: "normal",
     location: "normal",
     drive: "normal",
   },
 ];
 
 // ==========================================
-// PDF & C# 準拠マスタデータ
+// 最新Excel（PDF）準拠マスタデータ
 // ==========================================
 const WHO_CONFIG: Record<
   WhoKey,
@@ -182,7 +192,7 @@ const WHO_CONFIG: Record<
     eRange: [0.5, 0.9],
     bpmRange: [100, 300],
     maxInst: 0.5,
-    desc: "V:0.5~1.0 / E:0.5~0.9 / BPM>100 / ボーカル推奨",
+    desc: "V:0.5~1.0 / E:0.5~0.9 / BPM>100 / Inst<0.50",
   },
   family: {
     label: "グループ・家族",
@@ -201,6 +211,7 @@ const MOOD_CONFIG: Record<
     e?: number;
     bpm?: number;
     instRule?: (inst: number) => boolean;
+    instDesc?: string;
     vibe?: string;
   }
 > = {
@@ -210,6 +221,7 @@ const MOOD_CONFIG: Record<
     e: 0.25,
     bpm: 75,
     instRule: (i) => i > 0.5,
+    instDesc: "Inst > 0.50",
     vibe: "Chill",
   },
   refresh: {
@@ -218,6 +230,7 @@ const MOOD_CONFIG: Record<
     e: 0.7,
     bpm: 115,
     instRule: (i) => i < 0.5,
+    instDesc: "Inst < 0.50",
     vibe: "Refresh",
   },
   party: {
@@ -226,6 +239,7 @@ const MOOD_CONFIG: Record<
     e: 0.85,
     bpm: 140,
     instRule: (i) => i < 0.3,
+    instDesc: "Inst < 0.30",
     vibe: "Party",
   },
   focus: {
@@ -234,6 +248,7 @@ const MOOD_CONFIG: Record<
     e: 0.75,
     bpm: 125,
     instRule: (i) => i > 0.6,
+    instDesc: "Inst > 0.60",
     vibe: "Focus",
   },
   emotional: {
@@ -242,6 +257,7 @@ const MOOD_CONFIG: Record<
     e: 0.4,
     bpm: 85,
     instRule: (i) => i < 0.5,
+    instDesc: "Inst < 0.50",
     vibe: "Emotional",
   },
   auto: {
@@ -251,12 +267,12 @@ const MOOD_CONFIG: Record<
 
 const TIME_CONFIG: Record<
   TimeKey,
-  { label: string; v: number; e: number; bpm: number }
+  { label: string; v: number; e: number; bpmRange: [number, number] }
 > = {
-  morning: { label: "朝 (6-10時)", v: 0.6, e: 0.6, bpm: 110 },
-  noon: { label: "昼 (10-16時)", v: 0.5, e: 0.5, bpm: 110 },
-  evening: { label: "夕方 (16-18時)", v: 0.4, e: 0.4, bpm: 90 },
-  night: { label: "夜/深夜 (18-5時)", v: 0.3, e: 0.3, bpm: 75 },
+  morning: { label: "朝 (6-10時)", v: 0.6, e: 0.6, bpmRange: [100, 120] },
+  noon: { label: "昼 (10-16時)", v: 0.5, e: 0.5, bpmRange: [100, 120] },
+  evening: { label: "夕方 (16-18時)", v: 0.4, e: 0.4, bpmRange: [80, 100] },
+  night: { label: "夜/深夜 (18-5時)", v: 0.3, e: 0.3, bpmRange: [60, 90] },
 };
 
 const RATING_LABELS: Record<number, string> = {
@@ -268,9 +284,9 @@ const RATING_LABELS: Record<number, string> = {
 };
 
 const EMERGENCY_LABELS: Record<Exclude<EmergencyKey, "none">, string> = {
-  brake: "急ブレーキ対応（心音スロー＆Chill）",
-  drowsy: "眠気検知対応（高覚醒＆アップテンポ）",
-  fatigue: "疲労蓄積対応（中テンポ＆Refresh）",
+  brake: "急ブレーキ対応（V>0.6 / E<0.3 / BPM<80 / Inst>0.5 / Chill制限）",
+  drowsy: "眠気検知対応（E>0.8 / BPM>120 / Inst<0.3）",
+  fatigue: "疲労蓄積対応（V>0.6 / E:0.6~0.8 / BPM:100~120 / Inst<0.5 / Refresh制限）",
 };
 
 const clamp = (val: number, min: number, max: number) =>
@@ -315,7 +331,7 @@ function csvEscape(val: string | number | null | undefined): string {
 }
 
 // ==========================================
-// ターゲット値 & スコア計算ヘルパー関数
+// 最新Excel（PDF）完全準拠：ターゲット算出 & 10点満点スコアリング
 // ==========================================
 function computeTargetsAndRanked(params: {
   tracks: Track[];
@@ -323,6 +339,7 @@ function computeTargetsAndRanked(params: {
   mood: MoodKey;
   time: TimeKey;
   weather: WeatherKey;
+  season: SeasonKey;
   location: LocationKey;
   drive: DriveKey;
   emergency: EmergencyKey;
@@ -335,6 +352,7 @@ function computeTargetsAndRanked(params: {
     mood,
     time,
     weather,
+    season,
     location,
     drive,
     emergency,
@@ -343,125 +361,295 @@ function computeTargetsAndRanked(params: {
   } = params;
   const stepZeroBased = isoStep - 1;
 
-  // 1. 出発点（時間帯ベース）
+  // ---------------------------------------------------
+  // 1. 出発点ベース値（Step 2：時間帯）
+  // ---------------------------------------------------
   const baseV = TIME_CONFIG[time].v;
   const baseE = TIME_CONFIG[time].e;
-  let startBpm = TIME_CONFIG[time].bpm;
+  let startBpmMin = TIME_CONFIG[time].bpmRange[0];
+  let startBpmMax = TIME_CONFIG[time].bpmRange[1];
 
-  // 2. コンテキストシフト（天気・ロケーション・走行状況）
+  // ---------------------------------------------------
+  // 2. コンテキストシフト補正（Step 3：天気・季節・ロケーション・走行状況）
+  // ---------------------------------------------------
   let shiftV = 0.0;
   let shiftE = 0.0;
+  const contextInstRules: ((i: number) => boolean)[] = [];
+  const contextVibes: string[] = [];
 
+  if (time === "night") {
+    contextInstRules.push((i) => i > 0.5); // 夜/深夜: Inst>0.50で加点
+  }
+
+  // 天気
   if (weather === "heavy") {
     shiftV -= 0.2;
     shiftE -= 0.3;
-    startBpm = Math.min(startBpm, 85);
+    startBpmMin = 60;
+    startBpmMax = 90;
+    contextInstRules.push((i) => i > 0.6); // 雪/豪雨: Inst>0.60で加点
   } else if (weather === "rain") {
     shiftV -= 0.1;
     shiftE -= 0.2;
-    startBpm = 90;
+    startBpmMin = 75;
+    startBpmMax = 105;
   } else {
     shiftV += 0.1;
     shiftE += 0.1;
   }
 
-  let locationVibe: string | undefined;
+  // 季節
+  if (season === "summer") {
+    shiftV += 0.1;
+    shiftE += 0.1;
+  } else if (season === "winter") {
+    shiftV -= 0.1;
+    shiftE -= 0.1;
+  }
+
+  // ロケーション
   if (location === "sea") {
     shiftV += 0.15;
     shiftE += 0.1;
-    startBpm = 115;
-    locationVibe = "Refresh";
+    startBpmMin = 105;
+    startBpmMax = 125;
+    contextVibes.push("Refresh");
   } else if (location === "mountain") {
     shiftV += 0.05;
     shiftE += 0.15;
-    startBpm = 120;
-    locationVibe = "Focus";
+    startBpmMin = 110;
+    startBpmMax = 130;
+    contextInstRules.push((i) => i < 0.4);
+    contextVibes.push("Focus");
+  } else if (location === "scenic") {
+    shiftV += 0.1;
+    shiftE += 0.05;
+    startBpmMin = 100;
+    startBpmMax = 120;
+    contextVibes.push("Refresh");
   }
 
-  if (drive === "highway") {
-    shiftV += 0.1;
-    shiftE += 0.1;
-    startBpm = 110;
-  } else if (drive === "jam") {
+  // 走行状況
+  if (drive === "jam") {
     shiftV -= 0.2;
     shiftE += 0.2;
-    startBpm = 85;
+    startBpmMin = 70;
+    startBpmMax = 100;
+  } else if (drive === "highway") {
+    // 高速道路: V/E ±0.15 の周期ゆらぎ ＋ BPM 100~120 強制
+    const wave = Math.sin((stepZeroBased * Math.PI) / 2.0) * 0.15;
+    shiftV += wave;
+    shiftE += wave;
+    startBpmMin = 100;
+    startBpmMax = 120;
   }
 
   const startV = clamp(baseV + shiftV, 0.0, 1.0);
   const startE = clamp(baseE + shiftE, 0.0, 1.0);
 
-  // 3. 到達点（Mood）
+  // ---------------------------------------------------
+  // 3. 到達点（Step 1：Mood）＆ 許容境界（Who）
+  // ---------------------------------------------------
   const whoRule = WHO_CONFIG[who];
   const moodRule = MOOD_CONFIG[mood];
 
   const rawGoalV = mood === "auto" ? startV : moodRule.v ?? startV;
   const rawGoalE = mood === "auto" ? startE : moodRule.e ?? startE;
-  const goalBpm = mood === "auto" ? startBpm : moodRule.bpm ?? startBpm;
+  const goalBpmMin = mood === "auto" ? startBpmMin : moodRule.bpm ?? startBpmMin;
+  const goalBpmMax = mood === "auto" ? startBpmMax : moodRule.bpm ?? startBpmMax;
 
   const goalV = clamp(rawGoalV, whoRule.vRange[0], whoRule.vRange[1]);
   const goalE = clamp(rawGoalE, whoRule.eRange[0], whoRule.eRange[1]);
   const isClipped = goalV !== rawGoalV || goalE !== rawGoalE;
 
-  // 4. ISO原理（3曲線形補間）
+  // ---------------------------------------------------
+  // 4. ISO原理（3曲線形補間）＆ Whoクリッピング
+  // ---------------------------------------------------
   const ratio = Math.min(1.0, isoStep / ISO_STEPS);
-  let rawTargetV = startV + (rawGoalV - startV) * ratio;
-  let rawTargetE = startE + (rawGoalE - startE) * ratio;
-  let rawTargetBpm = startBpm + (goalBpm - startBpm) * ratio;
+  let targetV = clamp(
+    startV + (rawGoalV - startV) * ratio,
+    whoRule.vRange[0],
+    whoRule.vRange[1]
+  );
+  let targetE = clamp(
+    startE + (rawGoalE - startE) * ratio,
+    whoRule.eRange[0],
+    whoRule.eRange[1]
+  );
+  let targetBpmMin = clamp(
+    startBpmMin + (goalBpmMin - startBpmMin) * ratio,
+    whoRule.bpmRange[0],
+    whoRule.bpmRange[1]
+  );
+  let targetBpmMax = clamp(
+    startBpmMax + (goalBpmMax - startBpmMax) * ratio,
+    whoRule.bpmRange[0],
+    whoRule.bpmRange[1]
+  );
+  if (targetBpmMin > targetBpmMax) {
+    const mid = (targetBpmMin + targetBpmMax) / 2;
+    targetBpmMin = mid;
+    targetBpmMax = mid;
+  }
 
+  // 高速道路時はBPM 100~120を強制維持
   if (drive === "highway") {
-    rawTargetE += Math.sin((stepZeroBased * Math.PI) / 2.0) * 0.15;
+    targetBpmMin = 100;
+    targetBpmMax = 120;
   }
 
-  // 5. Whoの許容境界でクリッピング
-  let targetV = clamp(rawTargetV, whoRule.vRange[0], whoRule.vRange[1]);
-  let targetE = clamp(rawTargetE, whoRule.eRange[0], whoRule.eRange[1]);
-  let targetBpm = clamp(rawTargetBpm, whoRule.bpmRange[0], whoRule.bpmRange[1]);
+  // 加点用 Vibe / Inst 判定
+  let targetVibes: string[] = [];
+  if (moodRule.vibe) targetVibes.push(moodRule.vibe);
+  contextVibes.forEach((v) => {
+    if (!targetVibes.includes(v)) targetVibes.push(v);
+  });
 
-  if (drive === "highway") {
-    targetBpm = 110.0 + Math.sin((stepZeroBased * Math.PI) / 2.0) * 10.0;
-  }
+  let checkInstBonus = (inst: number): boolean => {
+    if (moodRule.instRule && moodRule.instRule(inst)) return true;
+    return contextInstRules.some((fn) => fn(inst));
+  };
 
-  let targetVibe = locationVibe ?? moodRule.vibe;
-  let instRule = moodRule.instRule;
-  if (location === "mountain" && !instRule) {
-    instRule = (i) => i < 0.4;
-  }
+  // ---------------------------------------------------
+  // 5. 最優先：例外処理（緊急割り込み）の厳格な範囲制限＋フォールバック
+  // ---------------------------------------------------
+  let filterStatusNote = "";
+  let filteredPool: Track[] = [];
 
-  // 6. 割り込み対応曲のときだけパラメータを上書き
   if (emergency === "drowsy") {
+    // 眠気：V維持(不問), E>0.80, BPM>120, Inst<0.30
     targetV = startV;
-    targetE = 0.85;
-    targetBpm = 135;
-    instRule = (i) => i < 0.3;
-    targetVibe = "Party";
+    targetE = 0.9;
+    targetBpmMin = 120;
+    targetBpmMax = 220;
+    targetVibes = [];
+    checkInstBonus = (i) => i < 0.3;
+
+    const strict = tracks.filter(
+      (t) => t.energy > 0.8 && t.bpm > 120 && t.instrumentalness < 0.3
+    );
+    const relaxed = tracks.filter((t) => t.energy > 0.8 && t.bpm > 120);
+    if (strict.length > 0) {
+      filteredPool = strict;
+      filterStatusNote = `緊急制限適用 (厳格一致: ${strict.length}曲)`;
+    } else if (relaxed.length > 0) {
+      filteredPool = relaxed;
+      filterStatusNote = `緊急制限・Inst緩和適用 (${relaxed.length}曲)`;
+    } else {
+      filteredPool = tracks;
+      filterStatusNote = "0曲回避フォールバック（全曲から最近傍選出）";
+    }
   } else if (emergency === "brake") {
-    targetV = clamp(startV + 0.2, 0.0, 1.0);
-    targetE = clamp(startE - 0.3, 0.0, 1.0);
-    targetBpm = 72;
-    instRule = (i) => i > 0.5;
-    targetVibe = "Chill";
+    // 急ブレーキ：V>0.60, E<0.30, BPM<80, Inst>0.50, Chillに制限
+    targetV = 0.75;
+    targetE = 0.2;
+    targetBpmMin = 50;
+    targetBpmMax = 80;
+    targetVibes = ["Chill"];
+    checkInstBonus = (i) => i > 0.5;
+
+    const strict = tracks.filter(
+      (t) =>
+        t.valence > 0.6 &&
+        t.energy < 0.3 &&
+        t.bpm < 80 &&
+        t.instrumentalness > 0.5 &&
+        t.vibe.toLowerCase() === "chill"
+    );
+    const relaxed = tracks.filter(
+      (t) => t.valence > 0.6 && t.energy < 0.3 && t.bpm < 80
+    );
+    if (strict.length > 0) {
+      filteredPool = strict;
+      filterStatusNote = `緊急制限適用 (厳格一致: ${strict.length}曲)`;
+    } else if (relaxed.length > 0) {
+      filteredPool = relaxed;
+      filterStatusNote = `緊急制限・Vibe/Inst緩和適用 (${relaxed.length}曲)`;
+    } else {
+      filteredPool = tracks;
+      filterStatusNote = "0曲回避フォールバック（全曲から最近傍選出）";
+    }
   } else if (emergency === "fatigue") {
-    targetV = clamp(startV + 0.1, 0.0, 1.0);
-    targetE = clamp(startE + 0.15, 0.0, 1.0);
-    targetBpm = clamp(targetBpm, 100, 120);
-    instRule = (i) => i < 0.5;
-    targetVibe = "Refresh";
+    // 疲労蓄積：V>0.60, E:0.60~0.80, BPM:100~120, Inst<0.50, Refreshに制限
+    targetV = 0.75;
+    targetE = 0.7;
+    targetBpmMin = 100;
+    targetBpmMax = 120;
+    targetVibes = ["Refresh"];
+    checkInstBonus = (i) => i < 0.5;
+
+    const strict = tracks.filter(
+      (t) =>
+        t.valence > 0.6 &&
+        t.energy >= 0.6 &&
+        t.energy <= 0.8 &&
+        t.bpm >= 100 &&
+        t.bpm <= 120 &&
+        t.instrumentalness < 0.5 &&
+        t.vibe.toLowerCase() === "refresh"
+    );
+    const relaxed = tracks.filter(
+      (t) =>
+        t.valence > 0.6 &&
+        t.energy >= 0.6 &&
+        t.energy <= 0.8 &&
+        t.bpm >= 100 &&
+        t.bpm <= 120
+    );
+    if (strict.length > 0) {
+      filteredPool = strict;
+      filterStatusNote = `緊急制限適用 (厳格一致: ${strict.length}曲)`;
+    } else if (relaxed.length > 0) {
+      filteredPool = relaxed;
+      filterStatusNote = `緊急制限・Vibe/Inst緩和適用 (${relaxed.length}曲)`;
+    } else {
+      filteredPool = tracks;
+      filterStatusNote = "0曲回避フォールバック（全曲から最近傍選出）";
+    }
+  } else {
+    // 通常時：Whoの範囲制限フィルター
+    const whoFiltered = tracks.filter((t) => {
+      const inV =
+        t.valence >= whoRule.vRange[0] && t.valence <= whoRule.vRange[1];
+      const inE =
+        t.energy >= whoRule.eRange[0] && t.energy <= whoRule.eRange[1];
+      const inBpm =
+        t.bpm >= whoRule.bpmRange[0] && t.bpm <= whoRule.bpmRange[1];
+      const inInst =
+        whoRule.maxInst !== undefined
+          ? t.instrumentalness < whoRule.maxInst
+          : true;
+      return inV && inE && inBpm && inInst;
+    });
+    if (whoFiltered.length > 0) {
+      filteredPool = whoFiltered;
+      filterStatusNote = `Who通過: ${whoFiltered.length}曲`;
+    } else {
+      filteredPool = tracks;
+      filterStatusNote = "Who緩和フォールバック（全曲対象）";
+    }
   }
 
+  // ---------------------------------------------------
+  // 6. 総合スコア計算式（PDF準拠：10点満点）
+  // ---------------------------------------------------
   const scoreTrack = (t: Track) => {
     const sv = (1.0 - Math.abs(targetV - t.valence)) * 3.0;
     const se = (1.0 - Math.abs(targetE - t.energy)) * 3.0;
-    const sbpm =
-      Math.max(0.0, 1.0 - Math.abs(targetBpm - t.bpm) / 60.0) * 2.0;
-    const svibe =
-      targetVibe && t.vibe.toLowerCase() === targetVibe.toLowerCase()
-        ? 1.0
-        : 0.0;
-    const instMatch = instRule
-      ? instRule(t.instrumentalness)
-      : who === "friend" && t.instrumentalness < 0.5;
-    const sinst = instMatch ? 1.0 : 0.0;
+
+    // BPMスコア：範囲内なら満点(1.0×2.0)、範囲外なら近い境界との差で減点
+    let bpmDiff = 0.0;
+    if (t.bpm < targetBpmMin) bpmDiff = targetBpmMin - t.bpm;
+    else if (t.bpm > targetBpmMax) bpmDiff = t.bpm - targetBpmMax;
+    const sbpm = Math.max(0.0, 1.0 - bpmDiff / 60.0) * 2.0;
+
+    const svibe = targetVibes.some(
+      (v) => v.toLowerCase() === t.vibe.toLowerCase()
+    )
+      ? 1.0
+      : 0.0;
+    const sinst = checkInstBonus(t.instrumentalness) ? 1.0 : 0.0;
+
     const total = sv + se + sbpm + svibe + sinst;
     return {
       track: t,
@@ -470,27 +658,9 @@ function computeTargetsAndRanked(params: {
     };
   };
 
-  // 7. Whoフィルター（割り込み対応曲のときだけ一時無効化）＆ 未再生曲優先
-  const whoFiltered =
-    emergency !== "none"
-      ? tracks
-      : tracks.filter((t) => {
-          const inV =
-            t.valence >= whoRule.vRange[0] && t.valence <= whoRule.vRange[1];
-          const inE =
-            t.energy >= whoRule.eRange[0] && t.energy <= whoRule.eRange[1];
-          const inBpm =
-            t.bpm >= whoRule.bpmRange[0] && t.bpm <= whoRule.bpmRange[1];
-          const inInst =
-            whoRule.maxInst !== undefined
-              ? t.instrumentalness <= whoRule.maxInst
-              : true;
-          return inV && inE && inBpm && inInst;
-        });
-
-  const basePool = whoFiltered.length > 0 ? whoFiltered : tracks;
-  const unplayedPool = basePool.filter((t) => !excludeIds.includes(t.id));
-  const pool = unplayedPool.length > 0 ? unplayedPool : basePool;
+  // 未再生曲優先プール
+  const unplayedPool = filteredPool.filter((t) => !excludeIds.includes(t.id));
+  const pool = unplayedPool.length > 0 ? unplayedPool : filteredPool;
 
   const ranked = pool
     .map(scoreTrack)
@@ -504,10 +674,11 @@ function computeTargetsAndRanked(params: {
     goalE,
     targetV,
     targetE,
-    targetBpm,
-    targetVibe,
+    targetBpmMin,
+    targetBpmMax,
+    targetVibeLabel: targetVibes.length > 0 ? targetVibes.join(" / ") : "指定なし",
     isClipped,
-    filteredCount: whoFiltered.length,
+    filterStatusNote,
     ranked,
     scoreTrack,
   };
@@ -528,9 +699,10 @@ export default function Home() {
   const [mood, setMood] = useState<MoodKey>("relax");
   const lastTwoTapRef = useRef<string>("alone:relax");
 
-  // コンテキスト（時間帯・天気・ロケーション・走行状況）
+  // コンテキスト（時間帯・天気・季節・ロケーション・走行状況）
   const [time, setTime] = useState<TimeKey>("noon");
   const [weather, setWeather] = useState<WeatherKey>("clear");
+  const [season, setSeason] = useState<SeasonKey>("normal");
   const [location, setLocation] = useState<LocationKey>("normal");
   const [drive, setDrive] = useState<DriveKey>("normal");
 
@@ -538,11 +710,9 @@ export default function Home() {
   const [pendingEmergency, setPendingEmergency] = useState<EmergencyKey>("none");
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
 
-  // ★再生履歴（C#の musicDatabase + currentTrackIndex と同じ動きを実現）
+  // 再生履歴（前後の曲移動用）＆ 重複防止リスト（2タップ変更まで維持）
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyIdx, setHistoryIdx] = useState<number>(0);
-
-  // 2タップ変更まで重複防止するための再生済みIDリスト
   const [playedIds, setPlayedIds] = useState<string[]>([]);
 
   // 5段階評価 ＆ 自由記述メモ ＆ CSV出力用ログ
@@ -591,7 +761,6 @@ export default function Home() {
       .finally(() => setLoading(false));
   }, []);
 
-  // 2タップ（Who / Mood）が再設定されたときだけ再生済み履歴をリセット
   const updateTwoTap = (nextWho: WhoKey, nextMood: MoodKey) => {
     const nextKey = `${nextWho}:${nextMood}`;
     setWho(nextWho);
@@ -606,6 +775,7 @@ export default function Home() {
     setScenarioId(preset.id);
     setTime(preset.time);
     setWeather(preset.weather);
+    setSeason(preset.season);
     setLocation(preset.location);
     setDrive(preset.drive);
     updateTwoTap(preset.recommendedWho, preset.recommendedMood);
@@ -613,12 +783,10 @@ export default function Home() {
     setAlertMessage(null);
   };
 
-  // 現在表示中の履歴エントリ
   const currentEntry = history[historyIdx] || null;
   const isoStep = currentEntry?.isoStep ?? 1;
   const activeEmergency: EmergencyKey = currentEntry?.emergency ?? "none";
 
-  // 現在のターゲット値・TOP5候補を計算
   const calculation = useMemo(
     () =>
       computeTargetsAndRanked({
@@ -627,6 +795,7 @@ export default function Home() {
         mood,
         time,
         weather,
+        season,
         location,
         drive,
         emergency: activeEmergency,
@@ -639,6 +808,7 @@ export default function Home() {
       mood,
       time,
       weather,
+      season,
       location,
       drive,
       activeEmergency,
@@ -647,7 +817,6 @@ export default function Home() {
     ]
   );
 
-  // 現在表示中の楽曲とスコア内訳（履歴にある曲をそのまま表示）
   const activeItem = useMemo(() => {
     if (!currentEntry) return null;
     const found = tracks.find((t) => t.id === currentEntry.trackId);
@@ -655,8 +824,7 @@ export default function Home() {
     return calculation.scoreTrack(found);
   }, [currentEntry, tracks, calculation]);
 
-  // ★新しい1曲をTOP5からランダム選出して履歴に追加する関数
-  const appendNextRandomTrack = (
+  const pickNextRandomTrack = (
     nextStep: number,
     nextEmergency: EmergencyKey,
     currentPlayedIds: string[]
@@ -667,6 +835,7 @@ export default function Home() {
       mood,
       time,
       weather,
+      season,
       location,
       drive,
       emergency: nextEmergency,
@@ -675,12 +844,11 @@ export default function Home() {
     });
     if (res.ranked.length === 0) return null;
     const randomIdx = Math.floor(Math.random() * res.ranked.length);
-    const chosen = res.ranked[randomIdx].track;
-    return chosen;
+    return res.ranked[randomIdx].track;
   };
 
   // ==========================================
-  // 拡張A：割り込み発火（今の曲は変えず、音声後に自動復帰＆次曲を予約）
+  // 拡張A：割り込み発火（音声再生 → 今の曲継続 → 次曲だけ強制変更）
   // ==========================================
   const triggerEmergency = (type: Exclude<EmergencyKey, "none">) => {
     const speechMap = {
@@ -734,9 +902,7 @@ export default function Home() {
     }
   };
 
-  // ==========================================
-  // ◀ 前の曲へ戻る（C#の BtnPrevTrack_Click と同じ：再計算せず履歴を1つ戻る）
-  // ==========================================
+  // ◀ 前の曲へ戻る（再計算せず履歴を1つ戻る）
   const handlePrevTrack = () => {
     if (historyIdx <= 0) return;
     setHistoryIdx((idx) => idx - 1);
@@ -748,11 +914,8 @@ export default function Home() {
     });
   };
 
-  // ==========================================
-  // 次の曲へ進む（履歴の先があるなら履歴を進む／先端なら新規選出）
-  // ==========================================
+  // 次の曲へ進む
   const goToNextTrack = (actionText: string, dbWarning: string) => {
-    // 1. すでに先の履歴がある（前の曲に戻っていた）場合は、そのまま次の履歴へ進むだけ
     if (historyIdx < history.length - 1) {
       const nextIdx = historyIdx + 1;
       setHistoryIdx(nextIdx);
@@ -763,9 +926,8 @@ export default function Home() {
       return;
     }
 
-    // 2. 先端にいる場合：割り込み予約・割り込み復帰・通常ISO遷移を判定して1曲選出
     let nextEmergency: EmergencyKey = "none";
-    let nextStep = Math.min(ISO_STEPS, isoStep + 1);
+    const nextStep = Math.min(ISO_STEPS, isoStep + 1);
     let statusMsg = "";
 
     if (pendingEmergency !== "none") {
@@ -785,7 +947,7 @@ export default function Home() {
       return;
     }
 
-    const nextTrack = appendNextRandomTrack(nextStep, nextEmergency, playedIds);
+    const nextTrack = pickNextRandomTrack(nextStep, nextEmergency, playedIds);
     if (!nextTrack) return;
 
     setPlayedIds((prev) =>
@@ -802,9 +964,7 @@ export default function Home() {
     });
   };
 
-  // ==========================================
   // 評価記録 ＆ 次の曲へ
-  // ==========================================
   const recordAndAdvance = async (eventType: "EVAL" | "SKIP") => {
     if (!activeItem || saving) return;
     if (eventType === "EVAL" && rating === null) return;
@@ -823,14 +983,16 @@ export default function Home() {
       mood,
       time_of_day: time,
       weather,
+      season,
       location,
       drive_mode: drive,
       emergency: activeEmergency,
       iso_step: isoStep,
       target_valence: Number(calculation.targetV.toFixed(3)),
       target_energy: Number(calculation.targetE.toFixed(3)),
-      target_bpm: Math.round(calculation.targetBpm),
-      target_vibe: calculation.targetVibe ?? "",
+      target_bpm_min: Math.round(calculation.targetBpmMin),
+      target_bpm_max: Math.round(calculation.targetBpmMax),
+      target_vibe: calculation.targetVibeLabel,
       track_title: activeItem.track.title,
       track_artist: activeItem.track.artist,
       track_valence: activeItem.track.valence,
@@ -868,15 +1030,16 @@ export default function Home() {
             mood: entry.mood,
             time_of_day: entry.time_of_day,
             weather: entry.weather,
+            season: entry.season,
             location: entry.location,
             drive_mode: entry.drive_mode,
             emergency: entry.emergency,
             iso_step: entry.iso_step,
             target_valence: entry.target_valence,
             target_energy: entry.target_energy,
-            target_bpm_min: entry.target_bpm,
-            target_bpm_max: entry.target_bpm,
-            target_vibe: entry.target_vibe || null,
+            target_bpm_min: entry.target_bpm_min,
+            target_bpm_max: entry.target_bpm_max,
+            target_vibe: entry.target_vibe,
             track_title: entry.track_title,
             track_artist: entry.track_artist,
             track_valence: entry.track_valence,
@@ -907,7 +1070,6 @@ export default function Home() {
     setSaving(false);
   };
 
-  // TOP5リストから手動で曲を切り替えた場合は現在位置の履歴を差し替える
   const handleManualPickFromTop5 = (trackId: string) => {
     setHistory((prev) =>
       prev.map((item, idx) =>
@@ -917,9 +1079,6 @@ export default function Home() {
     setPlayedIds((prev) => (prev.includes(trackId) ? prev : [...prev, trackId]));
   };
 
-  // ==========================================
-  // CSV エクスポート
-  // ==========================================
   const handleExportCsv = () => {
     if (sessionLogs.length === 0) return;
     const headers = Object.keys(sessionLogs[0]) as (keyof LogEntry)[];
@@ -943,9 +1102,8 @@ export default function Home() {
     URL.revokeObjectURL(url);
   };
 
-  // 実験開始（1曲目をTOP5からランダム選出して履歴にセット）
   const startExperiment = () => {
-    const firstTrack = appendNextRandomTrack(1, "none", playedIds);
+    const firstTrack = pickNextRandomTrack(1, "none", playedIds);
     if (!firstTrack) return;
 
     setPlayedIds((prev) =>
@@ -967,6 +1125,13 @@ export default function Home() {
     () => tracks.filter((t) => t.spotifyId).length,
     [tracks]
   );
+
+  const targetBpmDisplay =
+    Math.round(calculation.targetBpmMin) === Math.round(calculation.targetBpmMax)
+      ? `${Math.round(calculation.targetBpmMin)}`
+      : `${Math.round(calculation.targetBpmMin)}~${Math.round(
+          calculation.targetBpmMax
+        )}`;
 
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-6">
@@ -1239,8 +1404,7 @@ export default function Home() {
                     </div>
                     <div className="font-bold text-white">
                       V:{calculation.targetV.toFixed(2)} E:
-                      {calculation.targetE.toFixed(2)} BPM:
-                      {Math.round(calculation.targetBpm)}
+                      {calculation.targetE.toFixed(2)} BPM:{targetBpmDisplay}
                     </div>
                   </div>
                   <div className="bg-slate-950 p-2 rounded-xl border border-slate-800">
@@ -1388,7 +1552,7 @@ export default function Home() {
               <section className="lg:col-span-5 space-y-4">
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                   <h3 className="text-xs font-bold text-rose-400 uppercase tracking-wider">
-                    拡張A：緊急割り込み（音声再生 → 今の曲継続 → 次曲で対応曲）
+                    拡張A：緊急割り込み（音声再生 → 今の曲継続 → 次曲のみ強制制限）
                   </h3>
                   <div className="grid grid-cols-3 gap-2 text-xs">
                     <button
@@ -1449,6 +1613,15 @@ export default function Home() {
                       <option value="heavy">⛈️ 雪・豪雨</option>
                     </select>
                     <select
+                      value={season}
+                      onChange={(e) => setSeason(e.target.value as SeasonKey)}
+                      className="bg-slate-950 border border-slate-700 rounded-lg p-2"
+                    >
+                      <option value="normal">🍃 春・秋 (補正なし)</option>
+                      <option value="summer">🌻 夏 (+0.1/+0.1)</option>
+                      <option value="winter">❄️ 冬 (-0.1/-0.1)</option>
+                    </select>
+                    <select
                       value={location}
                       onChange={(e) =>
                         setLocation(e.target.value as LocationKey)
@@ -1458,22 +1631,23 @@ export default function Home() {
                       <option value="normal">🏙️ 市街地・通常</option>
                       <option value="sea">🏖️ 海辺 (+Refresh)</option>
                       <option value="mountain">⛰️ 山道 (+Focus)</option>
+                      <option value="scenic">🌅 見晴らしのいい道</option>
                     </select>
                     <select
                       value={drive}
                       onChange={(e) => setDrive(e.target.value as DriveKey)}
-                      className="bg-slate-950 border border-slate-700 rounded-lg p-2"
+                      className="col-span-2 bg-slate-950 border border-slate-700 rounded-lg p-2"
                     >
                       <option value="normal">🚗 通常走行</option>
                       <option value="jam">🚦 渋滞</option>
-                      <option value="highway">🛣️ 高速道路</option>
+                      <option value="highway">🛣️ 高速道路 (BPM 100~120維持)</option>
                     </select>
                   </div>
                 </div>
 
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
                   <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                    次曲候補のスコア上位 TOP 5（Who通過: {calculation.filteredCount}曲）
+                    次曲候補のスコア上位 TOP 5（{calculation.filterStatusNote}）
                   </h3>
                   <div className="divide-y divide-slate-800">
                     {calculation.ranked.map((item, idx) => (
@@ -1496,7 +1670,7 @@ export default function Home() {
                           <div className="text-[10px] text-slate-400">
                             {item.track.artist} (V:{item.track.valence.toFixed(2)}{" "}
                             E:{item.track.energy.toFixed(2)} BPM:
-                            {Math.round(item.track.bpm)})
+                            {Math.round(item.track.bpm)} / {item.track.vibe})
                           </div>
                         </div>
                         <div className="text-right font-mono shrink-0">
@@ -1544,8 +1718,8 @@ export default function Home() {
 
                       <div className="flex justify-between gap-2">
                         <span className="text-slate-400">
-                          BPM: max(0, 1 - |{Math.round(calculation.targetBpm)} -{" "}
-                          {Math.round(activeItem.track.bpm)}| / 60) × 2.0
+                          BPM: 曲{Math.round(activeItem.track.bpm)} vs 目標[
+                          {targetBpmDisplay}] (許容60) × 2.0
                         </span>
                         <span className="text-amber-300 font-bold shrink-0">
                           = {activeItem.breakdown.sbpm.toFixed(2)}
@@ -1555,12 +1729,7 @@ export default function Home() {
                       <div className="flex justify-between gap-2">
                         <span className="text-slate-400">
                           Vibe: [{activeItem.track.vibe || "-"}] vs [
-                          {calculation.targetVibe || "指定なし"}]
-                          {location === "sea"
-                            ? " (海辺加点)"
-                            : location === "mountain"
-                            ? " (山道加点)"
-                            : ""}
+                          {calculation.targetVibeLabel}]
                         </span>
                         <span className="text-emerald-300 font-bold shrink-0">
                           = +{activeItem.breakdown.svibe.toFixed(1)}
