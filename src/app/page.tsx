@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 // ==========================================
 // 型定義
@@ -321,6 +321,7 @@ export default function Home() {
   // 2タップUI
   const [who, setWho] = useState<WhoKey>("alone");
   const [mood, setMood] = useState<MoodKey>("relax");
+  const lastTwoTapRef = useRef<string>("alone:relax");
 
   // コンテキスト（時間帯・天気・ロケーション・走行状況）
   const [time, setTime] = useState<TimeKey>("noon");
@@ -333,7 +334,7 @@ export default function Home() {
   const [activeEmergency, setActiveEmergency] = useState<EmergencyKey>("none");
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
 
-  // ISO原理ステップ（1〜3曲目）＆ 再生済み曲リスト
+  // ISO原理ステップ（1〜3曲目）＆ 再生済み曲リスト（2タップ変更まで維持）
   const [isoStep, setIsoStep] = useState<number>(1);
   const [playedIds, setPlayedIds] = useState<string[]>([]);
   const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
@@ -384,14 +385,25 @@ export default function Home() {
       .finally(() => setLoading(false));
   }, []);
 
+  // ★2タップ（Who / Mood）が再設定されたときだけ再生済み履歴をリセット
+  const updateTwoTap = (nextWho: WhoKey, nextMood: MoodKey) => {
+    const nextKey = `${nextWho}:${nextMood}`;
+    setWho(nextWho);
+    setMood(nextMood);
+    if (lastTwoTapRef.current !== nextKey) {
+      setPlayedIds([]);
+      setSelectedTrackId(null);
+      lastTwoTapRef.current = nextKey;
+    }
+  };
+
   const applyScenario = (preset: ScenarioPreset) => {
     setScenarioId(preset.id);
     setTime(preset.time);
     setWeather(preset.weather);
     setLocation(preset.location);
     setDrive(preset.drive);
-    setWho(preset.recommendedWho);
-    setMood(preset.recommendedMood);
+    updateTwoTap(preset.recommendedWho, preset.recommendedMood);
     setPendingEmergency("none");
     setActiveEmergency("none");
     setAlertMessage(null);
@@ -429,12 +441,12 @@ export default function Home() {
     if (location === "sea") {
       shiftV += 0.15;
       shiftE += 0.1;
-      startBpm = 115; // 105~125
+      startBpm = 115;
       locationVibe = "Refresh";
     } else if (location === "mountain") {
       shiftV += 0.05;
       shiftE += 0.15;
-      startBpm = 120; // 110~130
+      startBpm = 120;
       locationVibe = "Focus";
     }
 
@@ -583,6 +595,18 @@ export default function Home() {
     isoStep,
     playedIds,
   ]);
+
+  // ★上位5曲の中からランダムに1曲を自動選出（現在の曲がTOP5に無いときのみ実行）
+  useEffect(() => {
+    if (phase !== "running" || calculation.ranked.length === 0) return;
+    const existsInTop5 = calculation.ranked.some(
+      (r) => r.track.id === selectedTrackId
+    );
+    if (!existsInTop5) {
+      const randomIdx = Math.floor(Math.random() * calculation.ranked.length);
+      setSelectedTrackId(calculation.ranked[randomIdx].track.id);
+    }
+  }, [phase, calculation.ranked, selectedTrackId]);
 
   const activeItem =
     calculation.ranked.find((r) => r.track.id === selectedTrackId) ||
@@ -743,6 +767,7 @@ export default function Home() {
       }
     }
 
+    // 再生済みリストに追加し、selectedTrackIdをnullにして次の上位5曲からランダム選出させる
     setPlayedIds((prev) => [...prev, activeItem.track.id]);
     setSelectedTrackId(null);
     setRating(null);
@@ -814,7 +839,7 @@ export default function Home() {
 
   const startExperiment = () => {
     setIsoStep(1);
-    setPlayedIds([]);
+    // ★2タップが同じなら playedIds は維持（同じシナリオでも重複しない）
     setSelectedTrackId(null);
     setRating(null);
     setMemo("");
@@ -844,7 +869,7 @@ export default function Home() {
             <p className="text-xs text-slate-400 mt-1">
               {loading
                 ? "DB読込中..."
-                : `DB読込: 全${tracks.length}曲 (URI登録済: ${uriCount}曲) | 被験者: ${participantId} | 記録済: ${sessionLogs.length}件`}
+                : `DB読込: 全${tracks.length}曲 (URI登録済: ${uriCount}曲) | 被験者: ${participantId} | 再生済: ${playedIds.length}曲 | 記録済: ${sessionLogs.length}件`}
             </p>
           </div>
 
@@ -943,7 +968,7 @@ export default function Home() {
                     {(Object.keys(WHO_CONFIG) as WhoKey[]).map((k) => (
                       <button
                         key={k}
-                        onClick={() => setWho(k)}
+                        onClick={() => updateTwoTap(k, mood)}
                         className={`p-3 rounded-xl text-left border transition ${
                           who === k
                             ? "bg-sky-600/25 border-sky-400 text-white"
@@ -969,7 +994,7 @@ export default function Home() {
                     {(Object.keys(MOOD_CONFIG) as MoodKey[]).map((k) => (
                       <button
                         key={k}
-                        onClick={() => setMood(k)}
+                        onClick={() => updateTwoTap(who, k)}
                         className={`px-3 py-2.5 rounded-xl text-sm font-semibold border transition ${
                           mood === k
                             ? "bg-indigo-600/30 border-indigo-400 text-white"
@@ -1006,7 +1031,7 @@ export default function Home() {
                   : "lg:col-span-12 max-w-3xl mx-auto w-full space-y-4"
               }
             >
-              {/* 音声案内中バナー（終了すると自動で閉じる） */}
+              {/* 音声案内中バナー */}
               {alertMessage && (
                 <div className="bg-rose-950 border-2 border-rose-500 rounded-2xl p-5 space-y-3 animate-pulse">
                   <div className="flex items-center justify-between">
@@ -1103,7 +1128,7 @@ export default function Home() {
                       <div>
                         <div className="text-xs text-emerald-400 font-semibold">
                           NOW PLAYING - {isoStep}曲目 (スコア:{" "}
-                          {activeItem.total.toFixed(2)} / 10.00)
+                          {activeItem.total.toFixed(2)} / 10.00・TOP5ランダム選出)
                         </div>
                         <h2 className="text-xl font-bold text-white mt-0.5">
                           {activeItem.track.title}
@@ -1272,7 +1297,10 @@ export default function Home() {
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <select
                       value={time}
-                      onChange={(e) => setTime(e.target.value as TimeKey)}
+                      onChange={(e) => {
+                        setTime(e.target.value as TimeKey);
+                        setSelectedTrackId(null);
+                      }}
                       className="bg-slate-950 border border-slate-700 rounded-lg p-2"
                     >
                       {(Object.keys(TIME_CONFIG) as TimeKey[]).map((k) => (
@@ -1283,7 +1311,10 @@ export default function Home() {
                     </select>
                     <select
                       value={weather}
-                      onChange={(e) => setWeather(e.target.value as WeatherKey)}
+                      onChange={(e) => {
+                        setWeather(e.target.value as WeatherKey);
+                        setSelectedTrackId(null);
+                      }}
                       className="bg-slate-950 border border-slate-700 rounded-lg p-2"
                     >
                       <option value="clear">☀️ 晴れ・曇り</option>
@@ -1292,9 +1323,10 @@ export default function Home() {
                     </select>
                     <select
                       value={location}
-                      onChange={(e) =>
-                        setLocation(e.target.value as LocationKey)
-                      }
+                      onChange={(e) => {
+                        setLocation(e.target.value as LocationKey);
+                        setSelectedTrackId(null);
+                      }}
                       className="bg-slate-950 border border-slate-700 rounded-lg p-2"
                     >
                       <option value="normal">🏙️ 市街地・通常</option>
@@ -1303,7 +1335,10 @@ export default function Home() {
                     </select>
                     <select
                       value={drive}
-                      onChange={(e) => setDrive(e.target.value as DriveKey)}
+                      onChange={(e) => {
+                        setDrive(e.target.value as DriveKey);
+                        setSelectedTrackId(null);
+                      }}
                       className="bg-slate-950 border border-slate-700 rounded-lg p-2"
                     >
                       <option value="normal">🚗 通常走行</option>
@@ -1315,7 +1350,7 @@ export default function Home() {
 
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
                   <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                    現在ステップのスコア上位 TOP 5（Who通過: {calculation.filteredCount}曲）
+                    現在ステップのスコア上位 TOP 5（ランダム選出プール / Who通過: {calculation.filteredCount}曲）
                   </h3>
                   <div className="divide-y divide-slate-800">
                     {calculation.ranked.map((item, idx) => (
@@ -1398,7 +1433,11 @@ export default function Home() {
                         <span className="text-slate-400">
                           Vibe: [{activeItem.track.vibe || "-"}] vs [
                           {calculation.targetVibe || "指定なし"}]
-                          {location === "sea" ? " (海辺加点)" : location === "mountain" ? " (山道加点)" : ""}
+                          {location === "sea"
+                            ? " (海辺加点)"
+                            : location === "mountain"
+                            ? " (山道加点)"
+                            : ""}
                         </span>
                         <span className="text-emerald-300 font-bold shrink-0">
                           = +{activeItem.breakdown.svibe.toFixed(1)}
