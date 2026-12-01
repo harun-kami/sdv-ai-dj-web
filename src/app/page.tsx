@@ -32,6 +32,8 @@ type HistoryItem = {
   trackId: string;
   isoStep: number;
   emergency: EmergencyKey;
+  isRated: boolean;
+  isSkipped: boolean;
 };
 
 type LogEntry = {
@@ -286,7 +288,8 @@ const RATING_LABELS: Record<number, string> = {
 const EMERGENCY_LABELS: Record<Exclude<EmergencyKey, "none">, string> = {
   brake: "急ブレーキ対応（V>0.6 / E<0.3 / BPM<80 / Inst>0.5 / Chill制限）",
   drowsy: "眠気検知対応（E>0.8 / BPM>120 / Inst<0.3）",
-  fatigue: "疲労蓄積対応（V>0.6 / E:0.6~0.8 / BPM:100~120 / Inst<0.5 / Refresh制限）",
+  fatigue:
+    "疲労蓄積対応（V>0.6 / E:0.6~0.8 / BPM:100~120 / Inst<0.5 / Refresh制限）",
 };
 
 const clamp = (val: number, min: number, max: number) =>
@@ -361,33 +364,28 @@ function computeTargetsAndRanked(params: {
   } = params;
   const stepZeroBased = isoStep - 1;
 
-  // ---------------------------------------------------
   // 1. 出発点ベース値（Step 2：時間帯）
-  // ---------------------------------------------------
   const baseV = TIME_CONFIG[time].v;
   const baseE = TIME_CONFIG[time].e;
   let startBpmMin = TIME_CONFIG[time].bpmRange[0];
   let startBpmMax = TIME_CONFIG[time].bpmRange[1];
 
-  // ---------------------------------------------------
-  // 2. コンテキストシフト補正（Step 3：天気・季節・ロケーション・走行状況）
-  // ---------------------------------------------------
+  // 2. コンテキストシフト補正（Step 3）
   let shiftV = 0.0;
   let shiftE = 0.0;
   const contextInstRules: ((i: number) => boolean)[] = [];
   const contextVibes: string[] = [];
 
   if (time === "night") {
-    contextInstRules.push((i) => i > 0.5); // 夜/深夜: Inst>0.50で加点
+    contextInstRules.push((i) => i > 0.5);
   }
 
-  // 天気
   if (weather === "heavy") {
     shiftV -= 0.2;
     shiftE -= 0.3;
     startBpmMin = 60;
     startBpmMax = 90;
-    contextInstRules.push((i) => i > 0.6); // 雪/豪雨: Inst>0.60で加点
+    contextInstRules.push((i) => i > 0.6);
   } else if (weather === "rain") {
     shiftV -= 0.1;
     shiftE -= 0.2;
@@ -398,7 +396,6 @@ function computeTargetsAndRanked(params: {
     shiftE += 0.1;
   }
 
-  // 季節
   if (season === "summer") {
     shiftV += 0.1;
     shiftE += 0.1;
@@ -407,7 +404,6 @@ function computeTargetsAndRanked(params: {
     shiftE -= 0.1;
   }
 
-  // ロケーション
   if (location === "sea") {
     shiftV += 0.15;
     shiftE += 0.1;
@@ -429,14 +425,12 @@ function computeTargetsAndRanked(params: {
     contextVibes.push("Refresh");
   }
 
-  // 走行状況
   if (drive === "jam") {
     shiftV -= 0.2;
     shiftE += 0.2;
     startBpmMin = 70;
     startBpmMax = 100;
   } else if (drive === "highway") {
-    // 高速道路: V/E ±0.15 の周期ゆらぎ ＋ BPM 100~120 強制
     const wave = Math.sin((stepZeroBased * Math.PI) / 2.0) * 0.15;
     shiftV += wave;
     shiftE += wave;
@@ -447,9 +441,7 @@ function computeTargetsAndRanked(params: {
   const startV = clamp(baseV + shiftV, 0.0, 1.0);
   const startE = clamp(baseE + shiftE, 0.0, 1.0);
 
-  // ---------------------------------------------------
   // 3. 到達点（Step 1：Mood）＆ 許容境界（Who）
-  // ---------------------------------------------------
   const whoRule = WHO_CONFIG[who];
   const moodRule = MOOD_CONFIG[mood];
 
@@ -462,9 +454,7 @@ function computeTargetsAndRanked(params: {
   const goalE = clamp(rawGoalE, whoRule.eRange[0], whoRule.eRange[1]);
   const isClipped = goalV !== rawGoalV || goalE !== rawGoalE;
 
-  // ---------------------------------------------------
   // 4. ISO原理（3曲線形補間）＆ Whoクリッピング
-  // ---------------------------------------------------
   const ratio = Math.min(1.0, isoStep / ISO_STEPS);
   let targetV = clamp(
     startV + (rawGoalV - startV) * ratio,
@@ -492,13 +482,11 @@ function computeTargetsAndRanked(params: {
     targetBpmMax = mid;
   }
 
-  // 高速道路時はBPM 100~120を強制維持
   if (drive === "highway") {
     targetBpmMin = 100;
     targetBpmMax = 120;
   }
 
-  // 加点用 Vibe / Inst 判定
   let targetVibes: string[] = [];
   if (moodRule.vibe) targetVibes.push(moodRule.vibe);
   contextVibes.forEach((v) => {
@@ -510,14 +498,11 @@ function computeTargetsAndRanked(params: {
     return contextInstRules.some((fn) => fn(inst));
   };
 
-  // ---------------------------------------------------
   // 5. 最優先：例外処理（緊急割り込み）の厳格な範囲制限＋フォールバック
-  // ---------------------------------------------------
   let filterStatusNote = "";
   let filteredPool: Track[] = [];
 
   if (emergency === "drowsy") {
-    // 眠気：V維持(不問), E>0.80, BPM>120, Inst<0.30
     targetV = startV;
     targetE = 0.9;
     targetBpmMin = 120;
@@ -540,7 +525,6 @@ function computeTargetsAndRanked(params: {
       filterStatusNote = "0曲回避フォールバック（全曲から最近傍選出）";
     }
   } else if (emergency === "brake") {
-    // 急ブレーキ：V>0.60, E<0.30, BPM<80, Inst>0.50, Chillに制限
     targetV = 0.75;
     targetE = 0.2;
     targetBpmMin = 50;
@@ -570,7 +554,6 @@ function computeTargetsAndRanked(params: {
       filterStatusNote = "0曲回避フォールバック（全曲から最近傍選出）";
     }
   } else if (emergency === "fatigue") {
-    // 疲労蓄積：V>0.60, E:0.60~0.80, BPM:100~120, Inst<0.50, Refreshに制限
     targetV = 0.75;
     targetE = 0.7;
     targetBpmMin = 100;
@@ -607,7 +590,6 @@ function computeTargetsAndRanked(params: {
       filterStatusNote = "0曲回避フォールバック（全曲から最近傍選出）";
     }
   } else {
-    // 通常時：Whoの範囲制限フィルター
     const whoFiltered = tracks.filter((t) => {
       const inV =
         t.valence >= whoRule.vRange[0] && t.valence <= whoRule.vRange[1];
@@ -630,14 +612,11 @@ function computeTargetsAndRanked(params: {
     }
   }
 
-  // ---------------------------------------------------
   // 6. 総合スコア計算式（PDF準拠：10点満点）
-  // ---------------------------------------------------
   const scoreTrack = (t: Track) => {
     const sv = (1.0 - Math.abs(targetV - t.valence)) * 3.0;
     const se = (1.0 - Math.abs(targetE - t.energy)) * 3.0;
 
-    // BPMスコア：範囲内なら満点(1.0×2.0)、範囲外なら近い境界との差で減点
     let bpmDiff = 0.0;
     if (t.bpm < targetBpmMin) bpmDiff = targetBpmMin - t.bpm;
     else if (t.bpm > targetBpmMax) bpmDiff = t.bpm - targetBpmMax;
@@ -658,7 +637,6 @@ function computeTargetsAndRanked(params: {
     };
   };
 
-  // 未再生曲優先プール
   const unplayedPool = filteredPool.filter((t) => !excludeIds.includes(t.id));
   const pool = unplayedPool.length > 0 ? unplayedPool : filteredPool;
 
@@ -699,7 +677,7 @@ export default function Home() {
   const [mood, setMood] = useState<MoodKey>("relax");
   const lastTwoTapRef = useRef<string>("alone:relax");
 
-  // コンテキスト（時間帯・天気・季節・ロケーション・走行状況）
+  // コンテキスト
   const [time, setTime] = useState<TimeKey>("noon");
   const [weather, setWeather] = useState<WeatherKey>("clear");
   const [season, setSeason] = useState<SeasonKey>("normal");
@@ -710,7 +688,7 @@ export default function Home() {
   const [pendingEmergency, setPendingEmergency] = useState<EmergencyKey>("none");
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
 
-  // 再生履歴（前後の曲移動用）＆ 重複防止リスト（2タップ変更まで維持）
+  // 再生履歴 ＆ 重複防止リスト（2タップ変更まで維持）
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyIdx, setHistoryIdx] = useState<number>(0);
   const [playedIds, setPlayedIds] = useState<string[]>([]);
@@ -787,6 +765,12 @@ export default function Home() {
   const isoStep = currentEntry?.isoStep ?? 1;
   const activeEmergency: EmergencyKey = currentEntry?.emergency ?? "none";
 
+  // ★現在のセットで評価を付けた曲数（スキップは含まない）
+  const ratedCount = useMemo(
+    () => history.filter((h) => h.isRated).length,
+    [history]
+  );
+
   const calculation = useMemo(
     () =>
       computeTargetsAndRanked({
@@ -848,7 +832,7 @@ export default function Home() {
   };
 
   // ==========================================
-  // 拡張A：割り込み発火（音声再生 → 今の曲継続 → 次曲だけ強制変更）
+  // 拡張A：割り込み発火（音声再生 → 今の曲継続 → 次曲のみ強制変更）
   // ==========================================
   const triggerEmergency = (type: Exclude<EmergencyKey, "none">) => {
     const speechMap = {
@@ -914,60 +898,13 @@ export default function Home() {
     });
   };
 
-  // 次の曲へ進む
-  const goToNextTrack = (actionText: string, dbWarning: string) => {
-    if (historyIdx < history.length - 1) {
-      const nextIdx = historyIdx + 1;
-      setHistoryIdx(nextIdx);
-      setFeedbackStatus({
-        type: dbWarning ? "error" : "success",
-        message: `${actionText}を記録 → 履歴の${nextIdx + 1}曲目へ進みました ${dbWarning}`,
-      });
-      return;
-    }
-
-    let nextEmergency: EmergencyKey = "none";
-    const nextStep = Math.min(ISO_STEPS, isoStep + 1);
-    let statusMsg = "";
-
-    if (pendingEmergency !== "none") {
-      nextEmergency = pendingEmergency;
-      setPendingEmergency("none");
-      statusMsg = `${actionText}を記録 → 🚨 割り込み対応曲（${EMERGENCY_LABELS[nextEmergency]}）へ切り替えました`;
-    } else if (activeEmergency !== "none") {
-      nextEmergency = "none";
-      statusMsg = `割り込み対応曲の${actionText}を記録 → 本来の選曲軌道（${nextStep}曲目）へ復帰しました`;
-    } else if (isoStep < ISO_STEPS) {
-      statusMsg = `${isoStep}曲目の${actionText}を記録 → ${nextStep}曲目へ進みました`;
-    } else {
-      setFeedbackStatus({
-        type: dbWarning ? "error" : "success",
-        message: `${ISO_STEPS}曲目の${actionText}を記録しました（全3曲完了！「1セット終了」またはCSV出力を押せます） ${dbWarning}`,
-      });
-      return;
-    }
-
-    const nextTrack = pickNextRandomTrack(nextStep, nextEmergency, playedIds);
-    if (!nextTrack) return;
-
-    setPlayedIds((prev) =>
-      prev.includes(nextTrack.id) ? prev : [...prev, nextTrack.id]
-    );
-    setHistory((prev) => [
-      ...prev,
-      { trackId: nextTrack.id, isoStep: nextStep, emergency: nextEmergency },
-    ]);
-    setHistoryIdx(history.length);
-    setFeedbackStatus({
-      type: dbWarning ? "error" : "success",
-      message: `${statusMsg} ${dbWarning}`,
-    });
-  };
-
-  // 評価記録 ＆ 次の曲へ
+  // ==========================================
+  // 評価記録 ＆ スキップ処理（評価済みが3曲に達するまでスキップ可能）
+  // ==========================================
   const recordAndAdvance = async (eventType: "EVAL" | "SKIP") => {
     if (!activeItem || saving) return;
     if (eventType === "EVAL" && rating === null) return;
+    if (eventType === "SKIP" && ratedCount >= ISO_STEPS) return;
 
     setSaving(true);
     setFeedbackStatus(null);
@@ -1061,12 +998,104 @@ export default function Home() {
       }
     }
 
+    // 現在の履歴アイテムに評価済 / スキップ済フラグを反映
+    const updatedHistory = history.map((item, idx) =>
+      idx === historyIdx
+        ? {
+            ...item,
+            isRated: eventType === "EVAL" ? true : item.isRated,
+            isSkipped: eventType === "SKIP" ? !item.isRated : false,
+          }
+        : item
+    );
+    const nextRatedCount = updatedHistory.filter((h) => h.isRated).length;
+
     setRating(null);
     setMemo("");
 
     const actionText =
       eventType === "EVAL" ? `評価「${entry.rating}」` : "スキップ";
-    goToNextTrack(actionText, dbWarning);
+
+    // 1. 前の曲に戻っていた場合は、そのまま履歴の次へ進む
+    if (historyIdx < updatedHistory.length - 1) {
+      setHistory(updatedHistory);
+      const nextIdx = historyIdx + 1;
+      setHistoryIdx(nextIdx);
+      setFeedbackStatus({
+        type: dbWarning ? "error" : "success",
+        message: `${actionText}を記録 → 履歴の${nextIdx + 1}曲目へ進みました（評価完了: ${nextRatedCount}/${ISO_STEPS}曲） ${dbWarning}`,
+      });
+      setSaving(false);
+      return;
+    }
+
+    // 2. 評価を付けた曲が3曲に達したら完了
+    if (eventType === "EVAL" && nextRatedCount >= ISO_STEPS) {
+      setHistory(updatedHistory);
+      setFeedbackStatus({
+        type: dbWarning ? "error" : "success",
+        message: `3曲目の${actionText}を記録しました！（評価完了: ${nextRatedCount}/${ISO_STEPS}曲。「1セット終了」またはCSV出力を押せます） ${dbWarning}`,
+      });
+      setSaving(false);
+      return;
+    }
+
+    // 3. 次の1曲を新規選出（スキップ時はISOステップを進めず別曲を選出）
+    let nextStep: number;
+    let nextEmergency: EmergencyKey = "none";
+    let statusMsg = "";
+
+    if (eventType === "SKIP") {
+      nextStep = isoStep; // スキップなのでISOステップはそのまま
+      if (pendingEmergency !== "none") {
+        nextEmergency = pendingEmergency;
+        setPendingEmergency("none");
+        statusMsg = `スキップを記録 → 🚨 割り込み対応曲（${EMERGENCY_LABELS[nextEmergency]}）へ切り替えました`;
+      } else {
+        nextEmergency = activeEmergency; // 割り込み曲をスキップしたら別候補の割り込み曲を出す
+        statusMsg = `スキップを記録 → ISO Step ${nextStep} の別曲を選出しました（評価完了: ${nextRatedCount}/${ISO_STEPS}曲）`;
+      }
+    } else {
+      // EVAL（評価記録）で次へ進む
+      nextStep = Math.min(ISO_STEPS, nextRatedCount + 1);
+      if (pendingEmergency !== "none") {
+        nextEmergency = pendingEmergency;
+        setPendingEmergency("none");
+        statusMsg = `${actionText}を記録 → 🚨 割り込み対応曲（${EMERGENCY_LABELS[nextEmergency]}）へ切り替えました（評価完了: ${nextRatedCount}/${ISO_STEPS}曲）`;
+      } else if (activeEmergency !== "none") {
+        nextEmergency = "none";
+        statusMsg = `割り込み対応曲の${actionText}を記録 → 本来の選曲軌道（ISO Step ${nextStep}）へ復帰しました（評価完了: ${nextRatedCount}/${ISO_STEPS}曲）`;
+      } else {
+        statusMsg = `${actionText}を記録 → 次の曲（ISO Step ${nextStep}）へ進みました（評価完了: ${nextRatedCount}/${ISO_STEPS}曲）`;
+      }
+    }
+
+    const nextTrack = pickNextRandomTrack(nextStep, nextEmergency, playedIds);
+    if (!nextTrack) {
+      setHistory(updatedHistory);
+      setSaving(false);
+      return;
+    }
+
+    setPlayedIds((prev) =>
+      prev.includes(nextTrack.id) ? prev : [...prev, nextTrack.id]
+    );
+    const finalHistory: HistoryItem[] = [
+      ...updatedHistory,
+      {
+        trackId: nextTrack.id,
+        isoStep: nextStep,
+        emergency: nextEmergency,
+        isRated: false,
+        isSkipped: false,
+      },
+    ];
+    setHistory(finalHistory);
+    setHistoryIdx(finalHistory.length - 1);
+    setFeedbackStatus({
+      type: dbWarning ? "error" : "success",
+      message: `${statusMsg} ${dbWarning}`,
+    });
     setSaving(false);
   };
 
@@ -1109,7 +1138,15 @@ export default function Home() {
     setPlayedIds((prev) =>
       prev.includes(firstTrack.id) ? prev : [...prev, firstTrack.id]
     );
-    setHistory([{ trackId: firstTrack.id, isoStep: 1, emergency: "none" }]);
+    setHistory([
+      {
+        trackId: firstTrack.id,
+        isoStep: 1,
+        emergency: "none",
+        isRated: false,
+        isSkipped: false,
+      },
+    ]);
     setHistoryIdx(0);
     setRating(null);
     setMemo("");
@@ -1132,6 +1169,10 @@ export default function Home() {
       : `${Math.round(calculation.targetBpmMin)}~${Math.round(
           calculation.targetBpmMax
         )}`;
+
+  // 今の曲に評価を付けると3曲完了になるかどうか
+  const willCompleteSet =
+    !currentEntry?.isRated && ratedCount + 1 >= ISO_STEPS;
 
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-6">
@@ -1345,8 +1386,11 @@ export default function Home() {
                   <div className="text-xs font-semibold text-amber-300">
                     {currentScenario.label} ｜ {WHO_CONFIG[who].label} ×{" "}
                     {MOOD_CONFIG[mood].label}
+                    <span className="ml-2 px-2 py-0.5 rounded-full bg-emerald-900/80 text-emerald-300 font-bold">
+                      評価完了: {ratedCount} / {ISO_STEPS}曲
+                    </span>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       onClick={handlePrevTrack}
                       disabled={historyIdx <= 0}
@@ -1368,7 +1412,12 @@ export default function Home() {
                             : "bg-slate-800 text-slate-300 hover:bg-slate-700"
                         }`}
                       >
-                        {idx + 1}曲目
+                        #{idx + 1}
+                        {item.isRated
+                          ? "✓"
+                          : item.isSkipped
+                          ? "(スキップ)"
+                          : ""}
                         {item.emergency !== "none" ? "(割込)" : ""}
                       </button>
                     ))}
@@ -1382,7 +1431,11 @@ export default function Home() {
                           recordAndAdvance("SKIP");
                         }
                       }}
-                      disabled={saving}
+                      disabled={
+                        saving ||
+                        (historyIdx === history.length - 1 &&
+                          ratedCount >= ISO_STEPS)
+                      }
                       className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200"
                     >
                       次の曲 ▶
@@ -1426,8 +1479,8 @@ export default function Home() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="text-xs text-emerald-400 font-semibold">
-                          NOW PLAYING - {historyIdx + 1}曲目 (スコア:{" "}
-                          {activeItem.total.toFixed(2)} / 10.00)
+                          NOW PLAYING - #{historyIdx + 1}（ISO Step {isoStep} / スコア:{" "}
+                          {activeItem.total.toFixed(2)} / 10.00）
                         </div>
                         <h2 className="text-xl font-bold text-white mt-0.5">
                           {activeItem.track.title}
@@ -1468,7 +1521,7 @@ export default function Home() {
                     <div className="pt-3 border-t border-slate-800 space-y-3">
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-slate-300 font-semibold">
-                          {historyIdx + 1}曲目の評価（1: 全く合っていない 〜 5: とても合っている）
+                          この曲の評価（1: 全く合っていない 〜 5: とても合っている）
                         </span>
                         {rating !== null && (
                           <span className="text-xs text-cyan-400 font-bold">
@@ -1509,18 +1562,18 @@ export default function Home() {
                         >
                           {saving
                             ? "記録中..."
+                            : willCompleteSet
+                            ? "評価を記録して3曲完了 ✓"
                             : pendingEmergency !== "none"
                             ? "評価を記録して割り込み対応曲へ ➔"
                             : activeEmergency !== "none"
                             ? "評価を記録して本来の軌道へ復帰 ➔"
-                            : isoStep < ISO_STEPS
-                            ? "評価を記録して次の曲へ ➔"
-                            : "評価を記録して3曲目完了 ✓"}
+                            : "評価を記録して次の曲へ ➔"}
                         </button>
                         <button
-                          disabled={saving}
+                          disabled={saving || ratedCount >= ISO_STEPS}
                           onClick={() => recordAndAdvance("SKIP")}
-                          className="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-semibold"
+                          className="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs text-slate-300 font-semibold"
                         >
                           ⏭ 評価不能スキップ
                         </button>
