@@ -27,6 +27,12 @@ type DriveKey = "normal" | "jam" | "highway";
 type EmergencyKey = "none" | "drowsy" | "brake" | "fatigue";
 type Phase = "setup" | "running" | "finished";
 
+type HistoryItem = {
+  trackId: string;
+  isoStep: number;
+  emergency: EmergencyKey;
+};
+
 type LogEntry = {
   timestamp: string;
   participant_id: string;
@@ -308,6 +314,205 @@ function csvEscape(val: string | number | null | undefined): string {
   return s;
 }
 
+// ==========================================
+// ターゲット値 & スコア計算ヘルパー関数
+// ==========================================
+function computeTargetsAndRanked(params: {
+  tracks: Track[];
+  who: WhoKey;
+  mood: MoodKey;
+  time: TimeKey;
+  weather: WeatherKey;
+  location: LocationKey;
+  drive: DriveKey;
+  emergency: EmergencyKey;
+  isoStep: number;
+  excludeIds: string[];
+}) {
+  const {
+    tracks,
+    who,
+    mood,
+    time,
+    weather,
+    location,
+    drive,
+    emergency,
+    isoStep,
+    excludeIds,
+  } = params;
+  const stepZeroBased = isoStep - 1;
+
+  // 1. 出発点（時間帯ベース）
+  const baseV = TIME_CONFIG[time].v;
+  const baseE = TIME_CONFIG[time].e;
+  let startBpm = TIME_CONFIG[time].bpm;
+
+  // 2. コンテキストシフト（天気・ロケーション・走行状況）
+  let shiftV = 0.0;
+  let shiftE = 0.0;
+
+  if (weather === "heavy") {
+    shiftV -= 0.2;
+    shiftE -= 0.3;
+    startBpm = Math.min(startBpm, 85);
+  } else if (weather === "rain") {
+    shiftV -= 0.1;
+    shiftE -= 0.2;
+    startBpm = 90;
+  } else {
+    shiftV += 0.1;
+    shiftE += 0.1;
+  }
+
+  let locationVibe: string | undefined;
+  if (location === "sea") {
+    shiftV += 0.15;
+    shiftE += 0.1;
+    startBpm = 115;
+    locationVibe = "Refresh";
+  } else if (location === "mountain") {
+    shiftV += 0.05;
+    shiftE += 0.15;
+    startBpm = 120;
+    locationVibe = "Focus";
+  }
+
+  if (drive === "highway") {
+    shiftV += 0.1;
+    shiftE += 0.1;
+    startBpm = 110;
+  } else if (drive === "jam") {
+    shiftV -= 0.2;
+    shiftE += 0.2;
+    startBpm = 85;
+  }
+
+  const startV = clamp(baseV + shiftV, 0.0, 1.0);
+  const startE = clamp(baseE + shiftE, 0.0, 1.0);
+
+  // 3. 到達点（Mood）
+  const whoRule = WHO_CONFIG[who];
+  const moodRule = MOOD_CONFIG[mood];
+
+  const rawGoalV = mood === "auto" ? startV : moodRule.v ?? startV;
+  const rawGoalE = mood === "auto" ? startE : moodRule.e ?? startE;
+  const goalBpm = mood === "auto" ? startBpm : moodRule.bpm ?? startBpm;
+
+  const goalV = clamp(rawGoalV, whoRule.vRange[0], whoRule.vRange[1]);
+  const goalE = clamp(rawGoalE, whoRule.eRange[0], whoRule.eRange[1]);
+  const isClipped = goalV !== rawGoalV || goalE !== rawGoalE;
+
+  // 4. ISO原理（3曲線形補間）
+  const ratio = Math.min(1.0, isoStep / ISO_STEPS);
+  let rawTargetV = startV + (rawGoalV - startV) * ratio;
+  let rawTargetE = startE + (rawGoalE - startE) * ratio;
+  let rawTargetBpm = startBpm + (goalBpm - startBpm) * ratio;
+
+  if (drive === "highway") {
+    rawTargetE += Math.sin((stepZeroBased * Math.PI) / 2.0) * 0.15;
+  }
+
+  // 5. Whoの許容境界でクリッピング
+  let targetV = clamp(rawTargetV, whoRule.vRange[0], whoRule.vRange[1]);
+  let targetE = clamp(rawTargetE, whoRule.eRange[0], whoRule.eRange[1]);
+  let targetBpm = clamp(rawTargetBpm, whoRule.bpmRange[0], whoRule.bpmRange[1]);
+
+  if (drive === "highway") {
+    targetBpm = 110.0 + Math.sin((stepZeroBased * Math.PI) / 2.0) * 10.0;
+  }
+
+  let targetVibe = locationVibe ?? moodRule.vibe;
+  let instRule = moodRule.instRule;
+  if (location === "mountain" && !instRule) {
+    instRule = (i) => i < 0.4;
+  }
+
+  // 6. 割り込み対応曲のときだけパラメータを上書き
+  if (emergency === "drowsy") {
+    targetV = startV;
+    targetE = 0.85;
+    targetBpm = 135;
+    instRule = (i) => i < 0.3;
+    targetVibe = "Party";
+  } else if (emergency === "brake") {
+    targetV = clamp(startV + 0.2, 0.0, 1.0);
+    targetE = clamp(startE - 0.3, 0.0, 1.0);
+    targetBpm = 72;
+    instRule = (i) => i > 0.5;
+    targetVibe = "Chill";
+  } else if (emergency === "fatigue") {
+    targetV = clamp(startV + 0.1, 0.0, 1.0);
+    targetE = clamp(startE + 0.15, 0.0, 1.0);
+    targetBpm = clamp(targetBpm, 100, 120);
+    instRule = (i) => i < 0.5;
+    targetVibe = "Refresh";
+  }
+
+  const scoreTrack = (t: Track) => {
+    const sv = (1.0 - Math.abs(targetV - t.valence)) * 3.0;
+    const se = (1.0 - Math.abs(targetE - t.energy)) * 3.0;
+    const sbpm =
+      Math.max(0.0, 1.0 - Math.abs(targetBpm - t.bpm) / 60.0) * 2.0;
+    const svibe =
+      targetVibe && t.vibe.toLowerCase() === targetVibe.toLowerCase()
+        ? 1.0
+        : 0.0;
+    const instMatch = instRule
+      ? instRule(t.instrumentalness)
+      : who === "friend" && t.instrumentalness < 0.5;
+    const sinst = instMatch ? 1.0 : 0.0;
+    const total = sv + se + sbpm + svibe + sinst;
+    return {
+      track: t,
+      total,
+      breakdown: { sv, se, sbpm, svibe, sinst },
+    };
+  };
+
+  // 7. Whoフィルター（割り込み対応曲のときだけ一時無効化）＆ 未再生曲優先
+  const whoFiltered =
+    emergency !== "none"
+      ? tracks
+      : tracks.filter((t) => {
+          const inV =
+            t.valence >= whoRule.vRange[0] && t.valence <= whoRule.vRange[1];
+          const inE =
+            t.energy >= whoRule.eRange[0] && t.energy <= whoRule.eRange[1];
+          const inBpm =
+            t.bpm >= whoRule.bpmRange[0] && t.bpm <= whoRule.bpmRange[1];
+          const inInst =
+            whoRule.maxInst !== undefined
+              ? t.instrumentalness <= whoRule.maxInst
+              : true;
+          return inV && inE && inBpm && inInst;
+        });
+
+  const basePool = whoFiltered.length > 0 ? whoFiltered : tracks;
+  const unplayedPool = basePool.filter((t) => !excludeIds.includes(t.id));
+  const pool = unplayedPool.length > 0 ? unplayedPool : basePool;
+
+  const ranked = pool
+    .map(scoreTrack)
+    .sort((a, b) => b.total - a.total)
+    .slice(0, 5);
+
+  return {
+    startV,
+    startE,
+    goalV,
+    goalE,
+    targetV,
+    targetE,
+    targetBpm,
+    targetVibe,
+    isClipped,
+    filteredCount: whoFiltered.length,
+    ranked,
+    scoreTrack,
+  };
+}
+
 export default function Home() {
   const [tracks, setTracks] = useState<Track[]>([]);
   const [loading, setLoading] = useState(true);
@@ -331,13 +536,14 @@ export default function Home() {
 
   // 割り込み制御ステート
   const [pendingEmergency, setPendingEmergency] = useState<EmergencyKey>("none");
-  const [activeEmergency, setActiveEmergency] = useState<EmergencyKey>("none");
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
 
-  // ISO原理ステップ（1〜3曲目）＆ 再生済み曲リスト（2タップ変更まで維持）
-  const [isoStep, setIsoStep] = useState<number>(1);
+  // ★再生履歴（C#の musicDatabase + currentTrackIndex と同じ動きを実現）
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [historyIdx, setHistoryIdx] = useState<number>(0);
+
+  // 2タップ変更まで重複防止するための再生済みIDリスト
   const [playedIds, setPlayedIds] = useState<string[]>([]);
-  const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
 
   // 5段階評価 ＆ 自由記述メモ ＆ CSV出力用ログ
   const [rating, setRating] = useState<number | null>(null);
@@ -385,14 +591,13 @@ export default function Home() {
       .finally(() => setLoading(false));
   }, []);
 
-  // ★2タップ（Who / Mood）が再設定されたときだけ再生済み履歴をリセット
+  // 2タップ（Who / Mood）が再設定されたときだけ再生済み履歴をリセット
   const updateTwoTap = (nextWho: WhoKey, nextMood: MoodKey) => {
     const nextKey = `${nextWho}:${nextMood}`;
     setWho(nextWho);
     setMood(nextMood);
     if (lastTwoTapRef.current !== nextKey) {
       setPlayedIds([]);
-      setSelectedTrackId(null);
       lastTwoTapRef.current = nextKey;
     }
   };
@@ -405,212 +610,74 @@ export default function Home() {
     setDrive(preset.drive);
     updateTwoTap(preset.recommendedWho, preset.recommendedMood);
     setPendingEmergency("none");
-    setActiveEmergency("none");
     setAlertMessage(null);
   };
 
-  // ==========================================
-  // C# & PDF 準拠の選曲ロジック計算
-  // ==========================================
-  const calculation = useMemo(() => {
-    const stepZeroBased = isoStep - 1;
+  // 現在表示中の履歴エントリ
+  const currentEntry = history[historyIdx] || null;
+  const isoStep = currentEntry?.isoStep ?? 1;
+  const activeEmergency: EmergencyKey = currentEntry?.emergency ?? "none";
 
-    // 1. 出発点（時間帯ベース）
-    const baseV = TIME_CONFIG[time].v;
-    const baseE = TIME_CONFIG[time].e;
-    let startBpm = TIME_CONFIG[time].bpm;
+  // 現在のターゲット値・TOP5候補を計算
+  const calculation = useMemo(
+    () =>
+      computeTargetsAndRanked({
+        tracks,
+        who,
+        mood,
+        time,
+        weather,
+        location,
+        drive,
+        emergency: activeEmergency,
+        isoStep,
+        excludeIds: playedIds,
+      }),
+    [
+      tracks,
+      who,
+      mood,
+      time,
+      weather,
+      location,
+      drive,
+      activeEmergency,
+      isoStep,
+      playedIds,
+    ]
+  );
 
-    // 2. コンテキストシフト（天気・ロケーション・走行状況）
-    let shiftV = 0.0;
-    let shiftE = 0.0;
+  // 現在表示中の楽曲とスコア内訳（履歴にある曲をそのまま表示）
+  const activeItem = useMemo(() => {
+    if (!currentEntry) return null;
+    const found = tracks.find((t) => t.id === currentEntry.trackId);
+    if (!found) return null;
+    return calculation.scoreTrack(found);
+  }, [currentEntry, tracks, calculation]);
 
-    if (weather === "heavy") {
-      shiftV -= 0.2;
-      shiftE -= 0.3;
-      startBpm = Math.min(startBpm, 85);
-    } else if (weather === "rain") {
-      shiftV -= 0.1;
-      shiftE -= 0.2;
-      startBpm = 90;
-    } else {
-      shiftV += 0.1;
-      shiftE += 0.1;
-    }
-
-    let locationVibe: string | undefined;
-    if (location === "sea") {
-      shiftV += 0.15;
-      shiftE += 0.1;
-      startBpm = 115;
-      locationVibe = "Refresh";
-    } else if (location === "mountain") {
-      shiftV += 0.05;
-      shiftE += 0.15;
-      startBpm = 120;
-      locationVibe = "Focus";
-    }
-
-    if (drive === "highway") {
-      shiftV += 0.1;
-      shiftE += 0.1;
-      startBpm = 110;
-    } else if (drive === "jam") {
-      shiftV -= 0.2;
-      shiftE += 0.2;
-      startBpm = 85;
-    }
-
-    const startV = clamp(baseV + shiftV, 0.0, 1.0);
-    const startE = clamp(baseE + shiftE, 0.0, 1.0);
-
-    // 3. 到達点（Mood）
-    const whoRule = WHO_CONFIG[who];
-    const moodRule = MOOD_CONFIG[mood];
-
-    const rawGoalV = mood === "auto" ? startV : moodRule.v ?? startV;
-    const rawGoalE = mood === "auto" ? startE : moodRule.e ?? startE;
-    const goalBpm = mood === "auto" ? startBpm : moodRule.bpm ?? startBpm;
-
-    const goalV = clamp(rawGoalV, whoRule.vRange[0], whoRule.vRange[1]);
-    const goalE = clamp(rawGoalE, whoRule.eRange[0], whoRule.eRange[1]);
-    const isClipped = goalV !== rawGoalV || goalE !== rawGoalE;
-
-    // 4. ISO原理（3曲線形補間）
-    const ratio = Math.min(1.0, isoStep / ISO_STEPS);
-    let rawTargetV = startV + (rawGoalV - startV) * ratio;
-    let rawTargetE = startE + (rawGoalE - startE) * ratio;
-    let rawTargetBpm = startBpm + (goalBpm - startBpm) * ratio;
-
-    // 高速道路の周期ゆらぎ（Energy ±0.15）
-    if (drive === "highway") {
-      rawTargetE += Math.sin((stepZeroBased * Math.PI) / 2.0) * 0.15;
-    }
-
-    // 5. Whoの許容境界でクリッピング
-    let targetV = clamp(rawTargetV, whoRule.vRange[0], whoRule.vRange[1]);
-    let targetE = clamp(rawTargetE, whoRule.eRange[0], whoRule.eRange[1]);
-    let targetBpm = clamp(rawTargetBpm, whoRule.bpmRange[0], whoRule.bpmRange[1]);
-
-    // 高速道路時はBPM 100~120の中で周期ゆらぎ維持
-    if (drive === "highway") {
-      targetBpm = 110.0 + Math.sin((stepZeroBased * Math.PI) / 2.0) * 10.0;
-    }
-
-    let targetVibe = locationVibe ?? moodRule.vibe;
-    let instRule = moodRule.instRule;
-    if (location === "mountain" && !instRule) {
-      instRule = (i) => i < 0.4;
-    }
-
-    // 6. 現在アクティブな割り込み対応曲のときだけパラメータを上書き
-    if (activeEmergency === "drowsy") {
-      targetV = startV;
-      targetE = 0.85;
-      targetBpm = 135;
-      instRule = (i) => i < 0.3;
-      targetVibe = "Party";
-    } else if (activeEmergency === "brake") {
-      targetV = clamp(startV + 0.2, 0.0, 1.0);
-      targetE = clamp(startE - 0.3, 0.0, 1.0);
-      targetBpm = 72;
-      instRule = (i) => i > 0.5;
-      targetVibe = "Chill";
-    } else if (activeEmergency === "fatigue") {
-      targetV = clamp(startV + 0.1, 0.0, 1.0);
-      targetE = clamp(startE + 0.15, 0.0, 1.0);
-      targetBpm = clamp(targetBpm, 100, 120);
-      instRule = (i) => i < 0.5;
-      targetVibe = "Refresh";
-    }
-
-    // 7. Whoフィルター（割り込み対応曲のときだけ一時無効化）＆ 未再生曲優先
-    const whoFiltered =
-      activeEmergency !== "none"
-        ? tracks
-        : tracks.filter((t) => {
-            const inV =
-              t.valence >= whoRule.vRange[0] && t.valence <= whoRule.vRange[1];
-            const inE =
-              t.energy >= whoRule.eRange[0] && t.energy <= whoRule.eRange[1];
-            const inBpm =
-              t.bpm >= whoRule.bpmRange[0] && t.bpm <= whoRule.bpmRange[1];
-            const inInst =
-              whoRule.maxInst !== undefined
-                ? t.instrumentalness <= whoRule.maxInst
-                : true;
-            return inV && inE && inBpm && inInst;
-          });
-
-    const basePool = whoFiltered.length > 0 ? whoFiltered : tracks;
-    const unplayedPool = basePool.filter((t) => !playedIds.includes(t.id));
-    const pool = unplayedPool.length > 0 ? unplayedPool : basePool;
-
-    // 8. 10点満点スコアリング
-    const scored = pool
-      .map((t) => {
-        const sv = (1.0 - Math.abs(targetV - t.valence)) * 3.0;
-        const se = (1.0 - Math.abs(targetE - t.energy)) * 3.0;
-        const sbpm =
-          Math.max(0.0, 1.0 - Math.abs(targetBpm - t.bpm) / 60.0) * 2.0;
-        const svibe =
-          targetVibe && t.vibe.toLowerCase() === targetVibe.toLowerCase()
-            ? 1.0
-            : 0.0;
-        const instMatch = instRule
-          ? instRule(t.instrumentalness)
-          : who === "friend" && t.instrumentalness < 0.5;
-        const sinst = instMatch ? 1.0 : 0.0;
-
-        const total = sv + se + sbpm + svibe + sinst;
-        return {
-          track: t,
-          total,
-          breakdown: { sv, se, sbpm, svibe, sinst },
-        };
-      })
-      .sort((a, b) => b.total - a.total);
-
-    return {
-      startV,
-      startE,
-      goalV,
-      goalE,
-      targetV,
-      targetE,
-      targetBpm,
-      targetVibe,
-      isClipped,
-      filteredCount: whoFiltered.length,
-      ranked: scored.slice(0, 5),
-    };
-  }, [
-    tracks,
-    who,
-    mood,
-    time,
-    weather,
-    location,
-    drive,
-    activeEmergency,
-    isoStep,
-    playedIds,
-  ]);
-
-  // ★上位5曲の中からランダムに1曲を自動選出（現在の曲がTOP5に無いときのみ実行）
-  useEffect(() => {
-    if (phase !== "running" || calculation.ranked.length === 0) return;
-    const existsInTop5 = calculation.ranked.some(
-      (r) => r.track.id === selectedTrackId
-    );
-    if (!existsInTop5) {
-      const randomIdx = Math.floor(Math.random() * calculation.ranked.length);
-      setSelectedTrackId(calculation.ranked[randomIdx].track.id);
-    }
-  }, [phase, calculation.ranked, selectedTrackId]);
-
-  const activeItem =
-    calculation.ranked.find((r) => r.track.id === selectedTrackId) ||
-    calculation.ranked[0];
+  // ★新しい1曲をTOP5からランダム選出して履歴に追加する関数
+  const appendNextRandomTrack = (
+    nextStep: number,
+    nextEmergency: EmergencyKey,
+    currentPlayedIds: string[]
+  ) => {
+    const res = computeTargetsAndRanked({
+      tracks,
+      who,
+      mood,
+      time,
+      weather,
+      location,
+      drive,
+      emergency: nextEmergency,
+      isoStep: nextStep,
+      excludeIds: currentPlayedIds,
+    });
+    if (res.ranked.length === 0) return null;
+    const randomIdx = Math.floor(Math.random() * res.ranked.length);
+    const chosen = res.ranked[randomIdx].track;
+    return chosen;
+  };
 
   // ==========================================
   // 拡張A：割り込み発火（今の曲は変えず、音声後に自動復帰＆次曲を予約）
@@ -659,16 +726,80 @@ export default function Home() {
       const utter = new SpeechSynthesisUtterance(speechMap[type]);
       utter.lang = "ja-JP";
       utter.rate = 1.05;
-      utter.onend = () => {
-        setAlertMessage(null);
-      };
-      utter.onerror = () => {
-        setAlertMessage(null);
-      };
+      utter.onend = () => setAlertMessage(null);
+      utter.onerror = () => setAlertMessage(null);
       window.speechSynthesis.speak(utter);
     } else {
       setTimeout(() => setAlertMessage(null), 4000);
     }
+  };
+
+  // ==========================================
+  // ◀ 前の曲へ戻る（C#の BtnPrevTrack_Click と同じ：再計算せず履歴を1つ戻る）
+  // ==========================================
+  const handlePrevTrack = () => {
+    if (historyIdx <= 0) return;
+    setHistoryIdx((idx) => idx - 1);
+    setRating(null);
+    setMemo("");
+    setFeedbackStatus({
+      type: "success",
+      message: `${historyIdx}曲目に戻りました（評価入力をリセットしました）`,
+    });
+  };
+
+  // ==========================================
+  // 次の曲へ進む（履歴の先があるなら履歴を進む／先端なら新規選出）
+  // ==========================================
+  const goToNextTrack = (actionText: string, dbWarning: string) => {
+    // 1. すでに先の履歴がある（前の曲に戻っていた）場合は、そのまま次の履歴へ進むだけ
+    if (historyIdx < history.length - 1) {
+      const nextIdx = historyIdx + 1;
+      setHistoryIdx(nextIdx);
+      setFeedbackStatus({
+        type: dbWarning ? "error" : "success",
+        message: `${actionText}を記録 → 履歴の${nextIdx + 1}曲目へ進みました ${dbWarning}`,
+      });
+      return;
+    }
+
+    // 2. 先端にいる場合：割り込み予約・割り込み復帰・通常ISO遷移を判定して1曲選出
+    let nextEmergency: EmergencyKey = "none";
+    let nextStep = Math.min(ISO_STEPS, isoStep + 1);
+    let statusMsg = "";
+
+    if (pendingEmergency !== "none") {
+      nextEmergency = pendingEmergency;
+      setPendingEmergency("none");
+      statusMsg = `${actionText}を記録 → 🚨 割り込み対応曲（${EMERGENCY_LABELS[nextEmergency]}）へ切り替えました`;
+    } else if (activeEmergency !== "none") {
+      nextEmergency = "none";
+      statusMsg = `割り込み対応曲の${actionText}を記録 → 本来の選曲軌道（${nextStep}曲目）へ復帰しました`;
+    } else if (isoStep < ISO_STEPS) {
+      statusMsg = `${isoStep}曲目の${actionText}を記録 → ${nextStep}曲目へ進みました`;
+    } else {
+      setFeedbackStatus({
+        type: dbWarning ? "error" : "success",
+        message: `${ISO_STEPS}曲目の${actionText}を記録しました（全3曲完了！「1セット終了」またはCSV出力を押せます） ${dbWarning}`,
+      });
+      return;
+    }
+
+    const nextTrack = appendNextRandomTrack(nextStep, nextEmergency, playedIds);
+    if (!nextTrack) return;
+
+    setPlayedIds((prev) =>
+      prev.includes(nextTrack.id) ? prev : [...prev, nextTrack.id]
+    );
+    setHistory((prev) => [
+      ...prev,
+      { trackId: nextTrack.id, isoStep: nextStep, emergency: nextEmergency },
+    ]);
+    setHistoryIdx(history.length);
+    setFeedbackStatus({
+      type: dbWarning ? "error" : "success",
+      message: `${statusMsg} ${dbWarning}`,
+    });
   };
 
   // ==========================================
@@ -767,48 +898,23 @@ export default function Home() {
       }
     }
 
-    // 再生済みリストに追加し、selectedTrackIdをnullにして次の上位5曲からランダム選出させる
-    setPlayedIds((prev) => [...prev, activeItem.track.id]);
-    setSelectedTrackId(null);
     setRating(null);
     setMemo("");
 
     const actionText =
       eventType === "EVAL" ? `評価「${entry.rating}」` : "スキップ";
-
-    if (pendingEmergency !== "none") {
-      const triggered = pendingEmergency;
-      setActiveEmergency(triggered);
-      setPendingEmergency("none");
-      const nextStep = Math.min(ISO_STEPS, isoStep + 1);
-      setIsoStep(nextStep);
-      setFeedbackStatus({
-        type: dbWarning ? "error" : "success",
-        message: `${actionText}を記録 → 🚨 割り込み対応曲（${EMERGENCY_LABELS[triggered]}）へ切り替えました ${dbWarning}`,
-      });
-    } else if (activeEmergency !== "none") {
-      setActiveEmergency("none");
-      const nextStep = Math.min(ISO_STEPS, isoStep + 1);
-      setIsoStep(nextStep);
-      setFeedbackStatus({
-        type: dbWarning ? "error" : "success",
-        message: `割り込み対応曲の${actionText}を記録 → 本来の選曲軌道（${nextStep}曲目）へ復帰しました ${dbWarning}`,
-      });
-    } else if (isoStep < ISO_STEPS) {
-      const nextStep = isoStep + 1;
-      setIsoStep(nextStep);
-      setFeedbackStatus({
-        type: dbWarning ? "error" : "success",
-        message: `${isoStep}曲目の${actionText}を記録 → ${nextStep}曲目へ進みました ${dbWarning}`,
-      });
-    } else {
-      setFeedbackStatus({
-        type: dbWarning ? "error" : "success",
-        message: `${ISO_STEPS}曲目の${actionText}を記録しました（全3曲完了！「1セット終了」またはCSV出力を押せます） ${dbWarning}`,
-      });
-    }
-
+    goToNextTrack(actionText, dbWarning);
     setSaving(false);
+  };
+
+  // TOP5リストから手動で曲を切り替えた場合は現在位置の履歴を差し替える
+  const handleManualPickFromTop5 = (trackId: string) => {
+    setHistory((prev) =>
+      prev.map((item, idx) =>
+        idx === historyIdx ? { ...item, trackId } : item
+      )
+    );
+    setPlayedIds((prev) => (prev.includes(trackId) ? prev : [...prev, trackId]));
   };
 
   // ==========================================
@@ -837,14 +943,19 @@ export default function Home() {
     URL.revokeObjectURL(url);
   };
 
+  // 実験開始（1曲目をTOP5からランダム選出して履歴にセット）
   const startExperiment = () => {
-    setIsoStep(1);
-    // ★2タップが同じなら playedIds は維持（同じシナリオでも重複しない）
-    setSelectedTrackId(null);
+    const firstTrack = appendNextRandomTrack(1, "none", playedIds);
+    if (!firstTrack) return;
+
+    setPlayedIds((prev) =>
+      prev.includes(firstTrack.id) ? prev : [...prev, firstTrack.id]
+    );
+    setHistory([{ trackId: firstTrack.id, isoStep: 1, emergency: "none" }]);
+    setHistoryIdx(0);
     setRating(null);
     setMemo("");
     setPendingEmergency("none");
-    setActiveEmergency("none");
     setAlertMessage(null);
     setFeedbackStatus(null);
     setPhase("running");
@@ -1063,30 +1174,54 @@ export default function Home() {
                 </div>
               )}
 
-              {/* ISO 3曲ステップ進捗バー */}
+              {/* ISO 3曲ステップ進捗バー ＆ 前後の曲ボタン */}
               <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-xs font-semibold text-amber-300">
                     {currentScenario.label} ｜ {WHO_CONFIG[who].label} ×{" "}
                     {MOOD_CONFIG[mood].label}
                   </div>
-                  <div className="flex gap-1.5">
-                    {[1, 2, 3].map((step) => (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={handlePrevTrack}
+                      disabled={historyIdx <= 0}
+                      className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200"
+                    >
+                      ◀ 前の曲
+                    </button>
+                    {history.map((item, idx) => (
                       <button
-                        key={step}
+                        key={idx}
                         onClick={() => {
-                          setIsoStep(step);
-                          setSelectedTrackId(null);
+                          setHistoryIdx(idx);
+                          setRating(null);
+                          setMemo("");
                         }}
-                        className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
-                          isoStep === step
+                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                          historyIdx === idx
                             ? "bg-amber-500 text-slate-950"
                             : "bg-slate-800 text-slate-300 hover:bg-slate-700"
                         }`}
                       >
-                        {step}曲目{step === 3 ? " (到達)" : ""}
+                        {idx + 1}曲目
+                        {item.emergency !== "none" ? "(割込)" : ""}
                       </button>
                     ))}
+                    <button
+                      onClick={() => {
+                        if (historyIdx < history.length - 1) {
+                          setHistoryIdx((idx) => idx + 1);
+                          setRating(null);
+                          setMemo("");
+                        } else {
+                          recordAndAdvance("SKIP");
+                        }
+                      }}
+                      disabled={saving}
+                      className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200"
+                    >
+                      次の曲 ▶
+                    </button>
                   </div>
                 </div>
 
@@ -1100,7 +1235,7 @@ export default function Home() {
                   </div>
                   <div className="bg-amber-500/10 p-2 rounded-xl border border-amber-500/40">
                     <div className="text-[10px] text-amber-300">
-                      ターゲット ({isoStep}/3)
+                      ターゲット (ISO {isoStep}/{ISO_STEPS})
                     </div>
                     <div className="font-bold text-white">
                       V:{calculation.targetV.toFixed(2)} E:
@@ -1127,8 +1262,8 @@ export default function Home() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="text-xs text-emerald-400 font-semibold">
-                          NOW PLAYING - {isoStep}曲目 (スコア:{" "}
-                          {activeItem.total.toFixed(2)} / 10.00・TOP5ランダム選出)
+                          NOW PLAYING - {historyIdx + 1}曲目 (スコア:{" "}
+                          {activeItem.total.toFixed(2)} / 10.00)
                         </div>
                         <h2 className="text-xl font-bold text-white mt-0.5">
                           {activeItem.track.title}
@@ -1151,7 +1286,7 @@ export default function Home() {
 
                     {activeItem.track.spotifyId ? (
                       <iframe
-                        key={`${isoStep}-${activeEmergency}-${activeItem.track.spotifyId}`}
+                        key={`${historyIdx}-${activeItem.track.spotifyId}`}
                         src={`https://open.spotify.com/embed/track/${activeItem.track.spotifyId}?utm_source=generator&theme=0`}
                         width="100%"
                         height="152"
@@ -1169,7 +1304,7 @@ export default function Home() {
                     <div className="pt-3 border-t border-slate-800 space-y-3">
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-slate-300 font-semibold">
-                          {isoStep}曲目の評価（1: 全く合っていない 〜 5: とても合っている）
+                          {historyIdx + 1}曲目の評価（1: 全く合っていない 〜 5: とても合っている）
                         </span>
                         {rating !== null && (
                           <span className="text-xs text-cyan-400 font-bold">
@@ -1275,32 +1410,27 @@ export default function Home() {
                       ☕ 疲労蓄積
                     </button>
                   </div>
-                  {(pendingEmergency !== "none" ||
-                    activeEmergency !== "none") && (
+                  {pendingEmergency !== "none" && (
                     <button
                       onClick={() => {
                         setPendingEmergency("none");
-                        setActiveEmergency("none");
                         setAlertMessage(null);
                       }}
                       className="w-full text-[11px] text-slate-400 hover:text-white underline"
                     >
-                      割り込み予約・対応モードを手動解除する
+                      割り込み予約を手動解除する
                     </button>
                   )}
                 </div>
 
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                   <h3 className="text-xs font-bold text-emerald-400 uppercase tracking-wider">
-                    拡張B：環境コンディション変更（Wizard of Oz）
+                    拡張B：環境コンディション変更（次曲から反映）
                   </h3>
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <select
                       value={time}
-                      onChange={(e) => {
-                        setTime(e.target.value as TimeKey);
-                        setSelectedTrackId(null);
-                      }}
+                      onChange={(e) => setTime(e.target.value as TimeKey)}
                       className="bg-slate-950 border border-slate-700 rounded-lg p-2"
                     >
                       {(Object.keys(TIME_CONFIG) as TimeKey[]).map((k) => (
@@ -1311,10 +1441,7 @@ export default function Home() {
                     </select>
                     <select
                       value={weather}
-                      onChange={(e) => {
-                        setWeather(e.target.value as WeatherKey);
-                        setSelectedTrackId(null);
-                      }}
+                      onChange={(e) => setWeather(e.target.value as WeatherKey)}
                       className="bg-slate-950 border border-slate-700 rounded-lg p-2"
                     >
                       <option value="clear">☀️ 晴れ・曇り</option>
@@ -1323,10 +1450,9 @@ export default function Home() {
                     </select>
                     <select
                       value={location}
-                      onChange={(e) => {
-                        setLocation(e.target.value as LocationKey);
-                        setSelectedTrackId(null);
-                      }}
+                      onChange={(e) =>
+                        setLocation(e.target.value as LocationKey)
+                      }
                       className="bg-slate-950 border border-slate-700 rounded-lg p-2"
                     >
                       <option value="normal">🏙️ 市街地・通常</option>
@@ -1335,10 +1461,7 @@ export default function Home() {
                     </select>
                     <select
                       value={drive}
-                      onChange={(e) => {
-                        setDrive(e.target.value as DriveKey);
-                        setSelectedTrackId(null);
-                      }}
+                      onChange={(e) => setDrive(e.target.value as DriveKey)}
                       className="bg-slate-950 border border-slate-700 rounded-lg p-2"
                     >
                       <option value="normal">🚗 通常走行</option>
@@ -1350,13 +1473,13 @@ export default function Home() {
 
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
                   <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                    現在ステップのスコア上位 TOP 5（ランダム選出プール / Who通過: {calculation.filteredCount}曲）
+                    次曲候補のスコア上位 TOP 5（Who通過: {calculation.filteredCount}曲）
                   </h3>
                   <div className="divide-y divide-slate-800">
                     {calculation.ranked.map((item, idx) => (
                       <button
                         key={item.track.id}
-                        onClick={() => setSelectedTrackId(item.track.id)}
+                        onClick={() => handleManualPickFromTop5(item.track.id)}
                         className={`w-full py-2 px-2 text-left flex justify-between items-center rounded-lg text-xs ${
                           activeItem?.track.id === item.track.id
                             ? "bg-slate-800"
