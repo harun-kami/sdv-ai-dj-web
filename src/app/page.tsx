@@ -675,7 +675,7 @@ export default function Home() {
   const [activeEmergency, setActiveEmergency] = useState<EmergencyKey>("none");
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
 
-  // 完全一方通行の進行ステート
+  // 完全一方通行の進行ステート（ratedCount は通常ISO曲のみカウント）
   const [currentTrackId, setCurrentTrackId] = useState<string | null>(null);
   const [isoStep, setIsoStep] = useState<number>(1);
   const [ratedCount, setRatedCount] = useState<number>(0);
@@ -867,10 +867,16 @@ export default function Home() {
   };
 
   // ==========================================
-  // 評価記録 ＆ スキップ処理（完全一方通行・評価3曲完了までスキップ可能）
+  // 評価記録 ＆ スキップ処理
+  // ★割り込み曲は3曲カウントに含めず、評価後に元のISO軌道へ復帰する
   // ==========================================
+  const isSetComplete =
+    ratedCount >= ISO_STEPS &&
+    activeEmergency === "none" &&
+    pendingEmergency === "none";
+
   const recordAndAdvance = async (eventType: "EVAL" | "SKIP") => {
-    if (!activeItem || saving || ratedCount >= ISO_STEPS) return;
+    if (!activeItem || saving || isSetComplete) return;
     if (eventType === "EVAL" && rating === null) return;
 
     setSaving(true);
@@ -971,49 +977,73 @@ export default function Home() {
     const actionText =
       eventType === "EVAL" ? `評価「${entry.rating}」` : "スキップ";
 
-    // 1. 評価が3曲に達したらこのセット完了
+    // 1. 評価記録（EVAL）のとき
     if (eventType === "EVAL") {
-      const nextRatedCount = ratedCount + 1;
+      // ★割り込み曲の評価は 3曲カウント（ratedCount）に加算しない
+      const isEmergencyTrack = activeEmergency !== "none";
+      const nextRatedCount = isEmergencyTrack ? ratedCount : ratedCount + 1;
       setRatedCount(nextRatedCount);
 
-      if (nextRatedCount >= ISO_STEPS) {
+      // 割り込み予約がある場合は、次に割り込み対応曲を挟む
+      if (pendingEmergency !== "none") {
+        const nextEmergency = pendingEmergency;
+        const resumeStep = Math.min(ISO_STEPS, nextRatedCount + 1);
+        setPendingEmergency("none");
+
+        const nextTrack = pickNextRandomTrack(
+          resumeStep,
+          nextEmergency,
+          playedIds
+        );
+        if (nextTrack) {
+          setPlayedIds((prev) =>
+            prev.includes(nextTrack.id) ? prev : [...prev, nextTrack.id]
+          );
+          setCurrentTrackId(nextTrack.id);
+          setIsoStep(resumeStep);
+          setActiveEmergency(nextEmergency);
+          setPlayedInSetCount((c) => c + 1);
+        }
+
         setFeedbackStatus({
           type: dbWarning ? "error" : "success",
-          message: `3曲目の${actionText}を記録しました！（全3曲の評価完了。「1セット終了へ進む」を押してください） ${dbWarning}`,
+          message: `${actionText}を記録 → 🚨 割り込み対応曲（カウント外：${EMERGENCY_LABELS[nextEmergency]}）へ切り替えました（通常評価: ${nextRatedCount}/${ISO_STEPS}曲） ${dbWarning}`,
         });
         setSaving(false);
         return;
       }
 
-      const nextStep = Math.min(ISO_STEPS, nextRatedCount + 1);
-      let nextEmergency: EmergencyKey = "none";
-      let statusMsg = "";
-
-      if (pendingEmergency !== "none") {
-        nextEmergency = pendingEmergency;
-        setPendingEmergency("none");
-        statusMsg = `${actionText}を記録 → 🚨 割り込み対応曲（${EMERGENCY_LABELS[nextEmergency]}）へ切り替えました`;
-      } else if (activeEmergency !== "none") {
-        nextEmergency = "none";
-        statusMsg = `割り込み対応曲の${actionText}を記録 → 本来の選曲軌道（ISO Step ${nextStep}）へ復帰しました`;
-      } else {
-        statusMsg = `${actionText}を記録 → 次の曲（ISO Step ${nextStep}）へ進みました`;
+      // 通常評価が3曲に達していて、割り込み予約も無ければセット完了
+      if (nextRatedCount >= ISO_STEPS) {
+        setActiveEmergency("none");
+        setFeedbackStatus({
+          type: dbWarning ? "error" : "success",
+          message: `${actionText}を記録しました！（通常ISO 3曲の評価完了。「1セット終了へ進む」を押してください） ${dbWarning}`,
+        });
+        setSaving(false);
+        return;
       }
 
-      const nextTrack = pickNextRandomTrack(nextStep, nextEmergency, playedIds);
+      // 次の通常ISOステップへ進む（割り込み曲の評価後なら本来の軌道へ復帰）
+      const nextStep = Math.min(ISO_STEPS, nextRatedCount + 1);
+      const nextTrack = pickNextRandomTrack(nextStep, "none", playedIds);
       if (nextTrack) {
         setPlayedIds((prev) =>
           prev.includes(nextTrack.id) ? prev : [...prev, nextTrack.id]
         );
         setCurrentTrackId(nextTrack.id);
         setIsoStep(nextStep);
-        setActiveEmergency(nextEmergency);
+        setActiveEmergency("none");
         setPlayedInSetCount((c) => c + 1);
       }
 
+      const statusMsg = isEmergencyTrack
+        ? `割り込み対応曲の${actionText}を記録 → 本来の選曲軌道（ISO Step ${nextStep}）へ復帰しました`
+        : `${actionText}を記録 → 次の曲（ISO Step ${nextStep}）へ進みました`;
+
       setFeedbackStatus({
         type: dbWarning ? "error" : "success",
-        message: `${statusMsg}（評価完了: ${nextRatedCount}/${ISO_STEPS}曲） ${dbWarning}`,
+        message: `${statusMsg}（通常評価: ${nextRatedCount}/${ISO_STEPS}曲） ${dbWarning}`,
       });
       setSaving(false);
       return;
@@ -1026,9 +1056,11 @@ export default function Home() {
     if (pendingEmergency !== "none") {
       nextEmergency = pendingEmergency;
       setPendingEmergency("none");
-      statusMsg = `スキップを記録 → 🚨 割り込み対応曲（${EMERGENCY_LABELS[nextEmergency]}）へ切り替えました`;
+      statusMsg = `スキップを記録 → 🚨 割り込み対応曲（カウント外：${EMERGENCY_LABELS[nextEmergency]}）へ切り替えました`;
+    } else if (activeEmergency !== "none") {
+      statusMsg = `スキップを記録 → 割り込み対応曲の別候補を選出しました（通常評価: ${ratedCount}/${ISO_STEPS}曲）`;
     } else {
-      statusMsg = `スキップを記録 → ISO Step ${isoStep} の別曲を選出しました（評価完了: ${ratedCount}/${ISO_STEPS}曲）`;
+      statusMsg = `スキップを記録 → ISO Step ${isoStep} の別曲を選出しました（通常評価: ${ratedCount}/${ISO_STEPS}曲）`;
     }
 
     const nextTrack = pickNextRandomTrack(isoStep, nextEmergency, playedIds);
@@ -1111,7 +1143,12 @@ export default function Home() {
           calculation.targetBpmMax
         )}`;
 
-  const isSetComplete = ratedCount >= ISO_STEPS;
+  // 今の曲の評価でセット完了になるかどうか
+  const willCompleteAfterThisEval =
+    pendingEmergency === "none" &&
+    (activeEmergency !== "none"
+      ? ratedCount >= ISO_STEPS
+      : ratedCount + 1 >= ISO_STEPS);
 
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-6">
@@ -1308,18 +1345,18 @@ export default function Home() {
               {/* 次曲予約中／現在割り込み対応中ステータス表示 */}
               {pendingEmergency !== "none" && !alertMessage && (
                 <div className="bg-amber-950/80 border border-amber-500 rounded-xl px-4 py-2.5 text-xs text-amber-200 font-semibold">
-                  ⏳ 割り込み予約中：今の曲の続きを再生後、次の1曲は「
-                  {EMERGENCY_LABELS[pendingEmergency]}」へ切り替わります。
+                  ⏳ 割り込み予約中：今の曲の評価後、カウント外の割り込み曲「
+                  {EMERGENCY_LABELS[pendingEmergency]}」を1曲挟んでから元の軌道へ戻ります。
                 </div>
               )}
               {activeEmergency !== "none" && (
                 <div className="bg-rose-950/80 border border-rose-500 rounded-xl px-4 py-2.5 text-xs text-rose-200 font-semibold">
-                  🚨 割り込み対応曲を再生中（{EMERGENCY_LABELS[activeEmergency]}
-                  ）※この曲の次は自動で本来の軌道に戻ります。
+                  🚨 割り込み対応曲を再生中（3曲カウント外：{EMERGENCY_LABELS[activeEmergency]}
+                  ）※この曲の次は自動で本来のISO軌道に戻ります。
                 </div>
               )}
 
-              {/* ISO 3曲ステップ進捗バー（表示のみ・一方通行） */}
+              {/* ISO 3曲ステップ進捗バー */}
               <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-xs font-semibold text-amber-300">
@@ -1327,11 +1364,17 @@ export default function Home() {
                     {MOOD_CONFIG[mood].label}
                   </div>
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-mono">
-                      ISO Step {isoStep} / {ISO_STEPS}
-                    </span>
+                    {activeEmergency !== "none" ? (
+                      <span className="px-2.5 py-1 rounded-lg bg-rose-900/80 text-rose-200 font-bold">
+                        🚨 割り込み対応（カウント外）
+                      </span>
+                    ) : (
+                      <span className="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-mono">
+                        ISO Step {isoStep} / {ISO_STEPS}
+                      </span>
+                    )}
                     <span className="px-2.5 py-1 rounded-lg bg-emerald-900/80 text-emerald-300 font-bold">
-                      評価完了: {ratedCount} / {ISO_STEPS}曲
+                      通常評価: {ratedCount} / {ISO_STEPS}曲
                     </span>
                   </div>
                 </div>
@@ -1346,7 +1389,9 @@ export default function Home() {
                   </div>
                   <div className="bg-amber-500/10 p-2 rounded-xl border border-amber-500/40">
                     <div className="text-[10px] text-amber-300">
-                      ターゲット (ISO {isoStep}/{ISO_STEPS})
+                      {activeEmergency !== "none"
+                        ? "ターゲット (割り込み制限)"
+                        : `ターゲット (ISO ${isoStep}/${ISO_STEPS})`}
                     </div>
                     <div className="font-bold text-white">
                       V:{calculation.targetV.toFixed(2)} E:
@@ -1372,9 +1417,11 @@ export default function Home() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="text-xs text-emerald-400 font-semibold">
-                          NOW PLAYING - {playedInSetCount}曲目（ISO Step{" "}
-                          {isoStep} / スコア: {activeItem.total.toFixed(2)} /
-                          10.00）
+                          NOW PLAYING - {playedInSetCount}曲目（
+                          {activeEmergency !== "none"
+                            ? "🚨 割り込み対応・カウント外"
+                            : `ISO Step ${isoStep}`}
+                          {" / "}スコア: {activeItem.total.toFixed(2)} / 10.00）
                         </div>
                         <h2 className="text-xl font-bold text-white mt-0.5">
                           {activeItem.track.title}
@@ -1458,10 +1505,10 @@ export default function Home() {
                             >
                               {saving
                                 ? "記録中..."
-                                : ratedCount + 1 >= ISO_STEPS
-                                ? "評価を記録して3曲完了 ✓"
                                 : pendingEmergency !== "none"
                                 ? "評価を記録して割り込み対応曲へ ➔"
+                                : willCompleteAfterThisEval
+                                ? "評価を記録して3曲完了 ✓"
                                 : activeEmergency !== "none"
                                 ? "評価を記録して本来の軌道へ復帰 ➔"
                                 : "評価を記録して次の曲へ ➔"}
@@ -1513,7 +1560,7 @@ export default function Home() {
               <section className="lg:col-span-5 space-y-4">
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                   <h3 className="text-xs font-bold text-rose-400 uppercase tracking-wider">
-                    拡張A：緊急割り込み（音声再生 → 今の曲継続 → 次曲のみ強制制限）
+                    拡張A：緊急割り込み（音声再生 → 次曲のみカウント外で強制制限）
                   </h3>
                   <div className="grid grid-cols-3 gap-2 text-xs">
                     <button
