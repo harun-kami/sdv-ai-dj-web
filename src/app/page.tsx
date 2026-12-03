@@ -1493,7 +1493,7 @@ export default function Home() {
                             type="text"
                             value={memo}
                             onChange={(e) => setMemo(e.target.value)}
-                            placeholder="自由記述メモ（例：イントロが長くて退屈だった、海辺の雰囲気にピッタリ等）"
+                            placeholder="自由記述メモ（例：海辺の雰囲気にピッタリ等）"
                             className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-cyan-400"
                           />
 
