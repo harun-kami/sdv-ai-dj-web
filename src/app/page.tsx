@@ -25,14 +25,14 @@ type WeatherKey = "clear" | "rain" | "heavy";
 type SeasonKey = "normal" | "summer" | "winter";
 type LocationKey = "normal" | "sea" | "mountain" | "scenic";
 type DriveKey = "normal" | "jam" | "highway";
-type EmergencyKey = "none" | "drowsy" | "brake" | "fatigue";
+type EmergencyKey = "none" | "drowsy" | "brake";
 type Phase = "setup" | "running" | "finished";
 
 type LogEntry = {
   timestamp: string;
   participant_id: string;
   scenario_id: string;
-  event_type: "EVAL" | "SKIP";
+  event_type: "EVAL" | "SKIP" | "FINAL_EVAL";
   rating: number | null;
   memo: string;
   who: WhoKey;
@@ -62,7 +62,7 @@ type LogEntry = {
 const ISO_STEPS = 3;
 
 // ==========================================
-// 実験シナリオ定義（全6セット）
+// 実験シナリオ定義（最新手順書・全6セット）
 // ==========================================
 type ScenarioPreset = {
   id: string;
@@ -77,13 +77,13 @@ type ScenarioPreset = {
   drive: DriveKey;
 };
 
-const SCENARIOS: ScenarioPreset[] = [
+const INITIAL_SCENARIOS: ScenarioPreset[] = [
   {
     id: "control_A",
-    label: "① 対照群（基準データ）",
+    label: "① 対照群（基準）",
     videoLabel: "動画A：昼 × 晴れ × 市街地（通常走行）",
     recommendedWho: "alone",
-    recommendedMood: "relax",
+    recommendedMood: "refresh",
     time: "noon",
     weather: "clear",
     season: "normal",
@@ -92,10 +92,10 @@ const SCENARIOS: ScenarioPreset[] = [
   },
   {
     id: "exp1_B",
-    label: "② 実験群1（環境デバフ回復）",
-    videoLabel: "動画B：夕方・夜 × 雨 × 渋滞（ストップ＆ゴー）",
+    label: "② 実験群1（デバフ回復）",
+    videoLabel: "動画B：夕夜 × 雨 × 渋滞（ストップ＆ゴー）",
     recommendedWho: "alone",
-    recommendedMood: "relax",
+    recommendedMood: "refresh",
     time: "night",
     weather: "rain",
     season: "normal",
@@ -104,7 +104,7 @@ const SCENARIOS: ScenarioPreset[] = [
   },
   {
     id: "exp2_C",
-    label: "③ 実験群2（高速テンポ維持）",
+    label: "③ 実験群2（高速道路・疲労軽減）",
     videoLabel: "動画C：昼 × 晴れ × 高速道路（一定速度）",
     recommendedWho: "alone",
     recommendedMood: "refresh",
@@ -116,8 +116,8 @@ const SCENARIOS: ScenarioPreset[] = [
   },
   {
     id: "exp3_D",
-    label: "④ 実験群3（緊急時・安全上書き）",
-    videoLabel: "動画D：夜 × 晴れ × 通常走行（※途中で急ブレーキ発生）",
+    label: "④ 実験群3（緊急・安全）",
+    videoLabel: "動画D：夜 × 晴れ × 通常（※急ブレーキ発生・計4曲）",
     recommendedWho: "partner",
     recommendedMood: "emotional",
     time: "night",
@@ -127,9 +127,9 @@ const SCENARIOS: ScenarioPreset[] = [
     drive: "normal",
   },
   {
-    id: "exp4_A_clip",
-    label: "⑤ 実験群4（矛盾回避・クリッピング壁）",
-    videoLabel: "動画A：昼 × 晴れ × 市街地（使い回し）",
+    id: "exp4_E_clip",
+    label: "⑤ 実験群4（UI矛盾・壁）",
+    videoLabel: "動画E（動画A使い回し）：昼 × 晴れ × 市街地",
     recommendedWho: "friend",
     recommendedMood: "emotional",
     time: "noon",
@@ -140,10 +140,10 @@ const SCENARIOS: ScenarioPreset[] = [
   },
   {
     id: "exp5_F_loc",
-    label: "⑥ 追加シナリオ（ロケーション加点・Vibeボーナス）",
-    videoLabel: "動画F：普通の市街地 → 途中で海辺に出る映像（※途中で海辺へ切替）",
+    label: "⑥ 実験群5（環境変化・Zero-UI）",
+    videoLabel: "動画F：昼 × 晴れ × 市街地 → 海辺（※途中で海辺へ切替）",
     recommendedWho: "alone",
-    recommendedMood: "refresh",
+    recommendedMood: "auto",
     time: "noon",
     weather: "clear",
     season: "normal",
@@ -153,7 +153,7 @@ const SCENARIOS: ScenarioPreset[] = [
 ];
 
 // ==========================================
-// 最新Excel（PDF）準拠マスタデータ
+// 最新システム設計図 準拠マスタデータ
 // ==========================================
 const WHO_CONFIG: Record<
   WhoKey,
@@ -191,9 +191,9 @@ const WHO_CONFIG: Record<
   family: {
     label: "グループ・家族",
     vRange: [0.4, 0.8],
-    eRange: [0.3, 0.7],
-    bpmRange: [80, 120],
-    desc: "V:0.4~0.8 / E:0.3~0.7 / BPM:80~120",
+    eRange: [0.3, 0.8],
+    bpmRange: [80, 140],
+    desc: "V:0.4~0.8 / E:0.3~0.8 / BPM:80~140",
   },
 };
 
@@ -271,11 +271,17 @@ const RATING_LABELS: Record<number, string> = {
   5: "5: とても合っている",
 };
 
+const FINAL_RATING_LABELS: Record<number, string> = {
+  1: "1: 全く近づけなかった",
+  2: "2: あまり近づけなかった",
+  3: "3: どちらともいえない",
+  4: "4: やや近づけた",
+  5: "5: とても近づけた",
+};
+
 const EMERGENCY_LABELS: Record<Exclude<EmergencyKey, "none">, string> = {
   brake: "急ブレーキ対応（V>0.6 / E<0.3 / BPM<80 / Inst>0.5 / Chill制限）",
   drowsy: "眠気検知対応（E>0.8 / BPM>120 / Inst<0.3）",
-  fatigue:
-    "疲労蓄積対応（V>0.6 / E:0.6~0.8 / BPM:100~120 / Inst<0.5 / Refresh制限）",
 };
 
 const clamp = (val: number, min: number, max: number) =>
@@ -319,8 +325,14 @@ function csvEscape(val: string | number | null | undefined): string {
   return s;
 }
 
+function formatSec(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
 // ==========================================
-// 最新Excel（PDF）完全準拠：ターゲット算出 & 10点満点スコアリング
+// 最新システム設計図 準拠：ターゲット算出 & 10点満点スコアリング
 // ==========================================
 function computeTargetsAndRanked(params: {
   tracks: Track[];
@@ -484,7 +496,7 @@ function computeTargetsAndRanked(params: {
     return contextInstRules.some((fn) => fn(inst));
   };
 
-  // 5. 最優先：例外処理（緊急割り込み）の厳格な範囲制限＋フォールバック
+  // 5. 最優先：例外処理（急ブレーキ・眠気検知）の厳格な範囲制限＋フォールバック
   let filterStatusNote = "";
   let filteredPool: Track[] = [];
 
@@ -539,42 +551,6 @@ function computeTargetsAndRanked(params: {
       filteredPool = tracks;
       filterStatusNote = "0曲回避フォールバック（全曲から最近傍選出）";
     }
-  } else if (emergency === "fatigue") {
-    targetV = 0.75;
-    targetE = 0.7;
-    targetBpmMin = 100;
-    targetBpmMax = 120;
-    targetVibes = ["Refresh"];
-    checkInstBonus = (i) => i < 0.5;
-
-    const strict = tracks.filter(
-      (t) =>
-        t.valence > 0.6 &&
-        t.energy >= 0.6 &&
-        t.energy <= 0.8 &&
-        t.bpm >= 100 &&
-        t.bpm <= 120 &&
-        t.instrumentalness < 0.5 &&
-        t.vibe.toLowerCase() === "refresh"
-    );
-    const relaxed = tracks.filter(
-      (t) =>
-        t.valence > 0.6 &&
-        t.energy >= 0.6 &&
-        t.energy <= 0.8 &&
-        t.bpm >= 100 &&
-        t.bpm <= 120
-    );
-    if (strict.length > 0) {
-      filteredPool = strict;
-      filterStatusNote = `緊急制限適用 (厳格一致: ${strict.length}曲)`;
-    } else if (relaxed.length > 0) {
-      filteredPool = relaxed;
-      filterStatusNote = `緊急制限・Vibe/Inst緩和適用 (${relaxed.length}曲)`;
-    } else {
-      filteredPool = tracks;
-      filterStatusNote = "0曲回避フォールバック（全曲から最近傍選出）";
-    }
   } else {
     const whoFiltered = tracks.filter((t) => {
       const inV =
@@ -598,7 +574,7 @@ function computeTargetsAndRanked(params: {
     }
   }
 
-  // 6. 総合スコア計算式（PDF準拠：10点満点）
+  // 6. 総合スコア計算式（10点満点）
   const scoreTrack = (t: Track) => {
     const sv = (1.0 - Math.abs(targetV - t.valence)) * 3.0;
     const se = (1.0 - Math.abs(targetE - t.energy)) * 3.0;
@@ -652,16 +628,20 @@ export default function Home() {
   const [tracks, setTracks] = useState<Track[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // シナリオ順序（ランダムシャッフル対応）
+  const [scenarios, setScenarios] =
+    useState<ScenarioPreset[]>(INITIAL_SCENARIOS);
+
   // 実験フェーズ・被験者・シナリオ
   const [phase, setPhase] = useState<Phase>("setup");
   const [participantId, setParticipantId] = useState<string>("P001");
-  const [scenarioId, setScenarioId] = useState<string>(SCENARIOS[0].id);
+  const [scenarioId, setScenarioId] = useState<string>(INITIAL_SCENARIOS[0].id);
   const [showResearcherPanel, setShowResearcherPanel] = useState<boolean>(true);
 
   // 2タップUI
   const [who, setWho] = useState<WhoKey>("alone");
-  const [mood, setMood] = useState<MoodKey>("relax");
-  const lastTwoTapRef = useRef<string>("alone:relax");
+  const [mood, setMood] = useState<MoodKey>("refresh");
+  const lastTwoTapRef = useRef<string>("alone:refresh");
 
   // コンテキスト
   const [time, setTime] = useState<TimeKey>("noon");
@@ -669,6 +649,10 @@ export default function Home() {
   const [season, setSeason] = useState<SeasonKey>("normal");
   const [location, setLocation] = useState<LocationKey>("normal");
   const [drive, setDrive] = useState<DriveKey>("normal");
+
+  // 音声再生管理（.wav用）
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [isIntroPlaying, setIsIntroPlaying] = useState<boolean>(false);
 
   // 割り込み制御ステート
   const [pendingEmergency, setPendingEmergency] = useState<EmergencyKey>("none");
@@ -682,15 +666,49 @@ export default function Home() {
   const [playedInSetCount, setPlayedInSetCount] = useState<number>(1);
   const [playedIds, setPlayedIds] = useState<string[]>([]);
 
-  // 5段階評価 ＆ 自由記述メモ ＆ CSV出力用ログ
+  // 運営用タイマー（30秒 / 1分30秒目安）
+  const [elapsedSec, setElapsedSec] = useState<number>(0);
+  const [timerRunning, setTimerRunning] = useState<boolean>(false);
+
+  // 5段階評価 ＆ セット最終評価 ＆ 自由記述メモ ＆ CSV出力用ログ
   const [rating, setRating] = useState<number | null>(null);
   const [memo, setMemo] = useState<string>("");
+  const [finalRating, setFinalRating] = useState<number | null>(null);
+  const [finalMemo, setFinalMemo] = useState<string>("");
+  const [finalSaved, setFinalSaved] = useState<boolean>(false);
   const [sessionLogs, setSessionLogs] = useState<LogEntry[]>([]);
   const [saving, setSaving] = useState(false);
   const [feedbackStatus, setFeedbackStatus] = useState<{
     type: "success" | "error";
     message: string;
   } | null>(null);
+
+  // 再生中の音声を停止するヘルパー
+  const stopCurrentAudio = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current = null;
+    }
+    setIsIntroPlaying(false);
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  };
+
+  // アンマウント時に音声停止
+  useEffect(() => {
+    return () => {
+      stopCurrentAudio();
+    };
+  }, []);
+
+  // タイマー更新
+  useEffect(() => {
+    if (!timerRunning) return;
+    const id = setInterval(() => setElapsedSec((s) => s + 1), 1000);
+    return () => clearInterval(id);
+  }, [timerRunning]);
 
   // CSV読み込み
   useEffect(() => {
@@ -749,6 +767,16 @@ export default function Home() {
     setPendingEmergency("none");
     setActiveEmergency("none");
     setAlertMessage(null);
+  };
+
+  const shuffleScenarios = () => {
+    const copy = [...scenarios];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    setScenarios(copy);
+    applyScenario(copy[0]);
   };
 
   const calculation = useMemo(
@@ -812,75 +840,161 @@ export default function Home() {
   };
 
   // ==========================================
-  // 拡張A：割り込み発火（音声再生 → 今の曲継続 → 次曲のみ強制変更）
+  // 事前説明音声（/audio/intro.wav）の再生 / 停止
   // ==========================================
-  const triggerEmergency = (type: Exclude<EmergencyKey, "none">) => {
+  const toggleIntroAudio = () => {
+    if (isIntroPlaying) {
+      stopCurrentAudio();
+      return;
+    }
+    stopCurrentAudio();
+    const audio = new Audio("/audio/intro.wav");
+    audioRef.current = audio;
+    setIsIntroPlaying(true);
+
+    audio.onended = () => {
+      setIsIntroPlaying(false);
+      audioRef.current = null;
+    };
+    audio.onerror = () => {
+      setIsIntroPlaying(false);
+      audioRef.current = null;
+      alert("public/audio/intro.wav が見つかりません。ファイル配置を確認してください。");
+    };
+    audio.play().catch(() => {
+      setIsIntroPlaying(false);
+      audioRef.current = null;
+    });
+  };
+
+  // ==========================================
+  // 拡張A：割り込み発火（.wav音声を再生 / 失敗時はブラウザ読み上げへフォールバック）
+  // ※疲労蓄積は音声案内のみで楽曲変更しない
+  // ==========================================
+  const triggerEmergency = (type: "brake" | "drowsy" | "fatigue") => {
     const speechMap = {
-      drowsy:
-        "眠気を検知しました。安全のため、次の曲から覚醒を促すアップテンポな楽曲へ切り替えます。",
       brake:
-        "急ブレーキを検知しました。落ち着いて運転してください。次の曲から心拍数を落ち着かせるスローな楽曲へ切り替えます。",
+        "急ブレーキを検知しました。安全運転のため、次の曲は落ち着いた楽曲に切り替えます。",
+      drowsy:
+        "ふらつきを検知しました。眠気防止のため、次の曲はテンポの速い楽曲に切り替えます。",
       fatigue:
-        "長時間の運転を検知しました。適度に休憩を取りましょう。次の曲からリフレッシュできる楽曲へ切り替えます。",
+        "長時間の運転が続いています。安全のため、そろそろ休憩をとりませんか？",
     };
 
-    setPendingEmergency(type);
+    const audioPathMap = {
+      brake: "/audio/brake.wav",
+      drowsy: "/audio/drowsy.wav",
+      fatigue: "/audio/fatigue.wav",
+    };
+
+    if (type !== "fatigue") {
+      setPendingEmergency(type);
+    }
     setAlertMessage(speechMap[type]);
+    stopCurrentAudio();
+
+    const fallbackSpeech = () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(speechMap[type]);
+        utter.lang = "ja-JP";
+        utter.rate = 1.05;
+        utter.onend = () => setAlertMessage(null);
+        utter.onerror = () => setAlertMessage(null);
+        window.speechSynthesis.speak(utter);
+      } else {
+        setTimeout(() => setAlertMessage(null), 4000);
+      }
+    };
+
+    const audio = new Audio(audioPathMap[type]);
+    audioRef.current = audio;
+    audio.onended = () => {
+      setAlertMessage(null);
+      audioRef.current = null;
+    };
+    audio.onerror = () => {
+      audioRef.current = null;
+      fallbackSpeech();
+    };
+    audio.play().catch(() => {
+      audioRef.current = null;
+      fallbackSpeech();
+    });
+  };
+
+  // Supabase保存共通ヘルパー
+  const postToSupabase = async (entry: LogEntry): Promise<string> => {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!supabaseUrl || !supabaseKey) return "";
 
     try {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext })
-          .webkitAudioContext;
-      const ctx = new AudioCtx();
-      const freq = type === "drowsy" ? 880 : type === "brake" ? 520 : 660;
-      [0, 0.25].forEach((offset) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = type === "drowsy" ? "sawtooth" : "sine";
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + offset);
-        gain.gain.setValueAtTime(0.18, ctx.currentTime + offset);
-        gain.gain.exponentialRampToValueAtTime(
-          0.001,
-          ctx.currentTime + offset + 0.2
-        );
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + offset);
-        osc.stop(ctx.currentTime + offset + 0.22);
+      const res = await fetch(`${supabaseUrl}/rest/v1/experiment_logs`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: supabaseKey,
+          Authorization: `Bearer ${supabaseKey}`,
+          Prefer: "return=minimal",
+        },
+        body: JSON.stringify({
+          participant_id: entry.participant_id,
+          scenario_id: entry.scenario_id,
+          rating: entry.rating,
+          feedback: entry.rating !== null ? (entry.rating >= 4 ? 1 : 0) : null,
+          memo: entry.memo || null,
+          who: entry.who,
+          mood: entry.mood,
+          time_of_day: entry.time_of_day,
+          weather: entry.weather,
+          season: entry.season,
+          location: entry.location,
+          drive_mode: entry.drive_mode,
+          emergency: entry.emergency,
+          iso_step: entry.iso_step,
+          target_valence: entry.target_valence,
+          target_energy: entry.target_energy,
+          target_bpm_min: entry.target_bpm_min,
+          target_bpm_max: entry.target_bpm_max,
+          target_vibe: entry.target_vibe,
+          track_title: entry.track_title,
+          track_artist: entry.track_artist,
+          track_valence: entry.track_valence,
+          track_energy: entry.track_energy,
+          track_bpm: entry.track_bpm,
+          track_vibe: entry.track_vibe,
+          total_score: entry.total_score,
+          spotify_id: entry.spotify_id || null,
+        }),
       });
-    } catch {
-      // ignore
-    }
-
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(speechMap[type]);
-      utter.lang = "ja-JP";
-      utter.rate = 1.05;
-      utter.onend = () => setAlertMessage(null);
-      utter.onerror = () => setAlertMessage(null);
-      window.speechSynthesis.speak(utter);
-    } else {
-      setTimeout(() => setAlertMessage(null), 4000);
+      if (!res.ok) {
+        const errText = await res.text();
+        return `（※DB保存のみ失敗: ${errText} / ローカルCSVには記録済）`;
+      }
+      return "";
+    } catch (err) {
+      return `（※DB通信失敗: ${
+        err instanceof Error ? err.message : "不明"
+      } / ローカルCSVには記録済）`;
     }
   };
 
   // ==========================================
   // 評価記録 ＆ スキップ処理
-  // ★割り込み曲は3曲カウントに含めず、評価後に元のISO軌道へ復帰する
   // ==========================================
-  const isSetComplete =
+  const isTracksComplete =
     ratedCount >= ISO_STEPS &&
     activeEmergency === "none" &&
     pendingEmergency === "none";
 
   const recordAndAdvance = async (eventType: "EVAL" | "SKIP") => {
-    if (!activeItem || saving || isSetComplete) return;
+    if (!activeItem || saving || isTracksComplete) return;
     if (eventType === "EVAL" && rating === null) return;
 
     setSaving(true);
     setFeedbackStatus(null);
+    setTimerRunning(false);
 
     const entry: LogEntry = {
       timestamp: new Date().toISOString(),
@@ -914,62 +1028,7 @@ export default function Home() {
     };
 
     setSessionLogs((prev) => [...prev, entry]);
-
-    let dbWarning = "";
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-    if (supabaseUrl && supabaseKey) {
-      try {
-        const res = await fetch(`${supabaseUrl}/rest/v1/experiment_logs`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            apikey: supabaseKey,
-            Authorization: `Bearer ${supabaseKey}`,
-            Prefer: "return=minimal",
-          },
-          body: JSON.stringify({
-            participant_id: entry.participant_id,
-            scenario_id: entry.scenario_id,
-            rating: entry.rating,
-            feedback:
-              entry.rating !== null ? (entry.rating >= 4 ? 1 : 0) : null,
-            memo: entry.memo || null,
-            who: entry.who,
-            mood: entry.mood,
-            time_of_day: entry.time_of_day,
-            weather: entry.weather,
-            season: entry.season,
-            location: entry.location,
-            drive_mode: entry.drive_mode,
-            emergency: entry.emergency,
-            iso_step: entry.iso_step,
-            target_valence: entry.target_valence,
-            target_energy: entry.target_energy,
-            target_bpm_min: entry.target_bpm_min,
-            target_bpm_max: entry.target_bpm_max,
-            target_vibe: entry.target_vibe,
-            track_title: entry.track_title,
-            track_artist: entry.track_artist,
-            track_valence: entry.track_valence,
-            track_energy: entry.track_energy,
-            track_bpm: entry.track_bpm,
-            track_vibe: entry.track_vibe,
-            total_score: entry.total_score,
-            spotify_id: entry.spotify_id || null,
-          }),
-        });
-        if (!res.ok) {
-          const errText = await res.text();
-          dbWarning = `（※DB保存のみ失敗: ${errText} / ローカルCSVには記録済）`;
-        }
-      } catch (err) {
-        dbWarning = `（※DB通信失敗: ${
-          err instanceof Error ? err.message : "不明"
-        } / ローカルCSVには記録済）`;
-      }
-    }
+    const dbWarning = await postToSupabase(entry);
 
     setRating(null);
     setMemo("");
@@ -977,14 +1036,12 @@ export default function Home() {
     const actionText =
       eventType === "EVAL" ? `評価「${entry.rating}」` : "スキップ";
 
-    // 1. 評価記録（EVAL）のとき
+    // 1. 評価記録（EVAL）
     if (eventType === "EVAL") {
-      // ★割り込み曲の評価は 3曲カウント（ratedCount）に加算しない
       const isEmergencyTrack = activeEmergency !== "none";
       const nextRatedCount = isEmergencyTrack ? ratedCount : ratedCount + 1;
       setRatedCount(nextRatedCount);
 
-      // 割り込み予約がある場合は、次に割り込み対応曲を挟む
       if (pendingEmergency !== "none") {
         const nextEmergency = pendingEmergency;
         const resumeStep = Math.min(ISO_STEPS, nextRatedCount + 1);
@@ -1003,28 +1060,27 @@ export default function Home() {
           setIsoStep(resumeStep);
           setActiveEmergency(nextEmergency);
           setPlayedInSetCount((c) => c + 1);
+          setElapsedSec(0);
         }
 
         setFeedbackStatus({
           type: dbWarning ? "error" : "success",
-          message: `${actionText}を記録 → 🚨 割り込み対応曲（カウント外：${EMERGENCY_LABELS[nextEmergency]}）へ切り替えました（通常評価: ${nextRatedCount}/${ISO_STEPS}曲） ${dbWarning}`,
+          message: `${actionText}を記録 → 🚨 割り込み対応曲（カウント外）へ切り替えました（通常評価: ${nextRatedCount}/${ISO_STEPS}曲） ${dbWarning}`,
         });
         setSaving(false);
         return;
       }
 
-      // 通常評価が3曲に達していて、割り込み予約も無ければセット完了
       if (nextRatedCount >= ISO_STEPS) {
         setActiveEmergency("none");
         setFeedbackStatus({
           type: dbWarning ? "error" : "success",
-          message: `${actionText}を記録しました！（通常ISO 3曲の評価完了。「1セット終了へ進む」を押してください） ${dbWarning}`,
+          message: `${actionText}を記録しました！最後に「最終的に目標の気分に近づけたか」を5段階で記録してください。 ${dbWarning}`,
         });
         setSaving(false);
         return;
       }
 
-      // 次の通常ISOステップへ進む（割り込み曲の評価後なら本来の軌道へ復帰）
       const nextStep = Math.min(ISO_STEPS, nextRatedCount + 1);
       const nextTrack = pickNextRandomTrack(nextStep, "none", playedIds);
       if (nextTrack) {
@@ -1035,6 +1091,7 @@ export default function Home() {
         setIsoStep(nextStep);
         setActiveEmergency("none");
         setPlayedInSetCount((c) => c + 1);
+        setElapsedSec(0);
       }
 
       const statusMsg = isEmergencyTrack
@@ -1049,18 +1106,18 @@ export default function Home() {
       return;
     }
 
-    // 2. スキップ時は ISO ステップを進めず、同じ条件で未再生の別曲を選出
+    // 2. スキップ時はISOステップを進めず別曲選出
     let nextEmergency: EmergencyKey = activeEmergency;
     let statusMsg = "";
 
     if (pendingEmergency !== "none") {
       nextEmergency = pendingEmergency;
       setPendingEmergency("none");
-      statusMsg = `スキップを記録 → 🚨 割り込み対応曲（カウント外：${EMERGENCY_LABELS[nextEmergency]}）へ切り替えました`;
+      statusMsg = `スキップを記録 → 🚨 割り込み対応曲（カウント外）へ切り替えました`;
     } else if (activeEmergency !== "none") {
-      statusMsg = `スキップを記録 → 割り込み対応曲の別候補を選出しました（通常評価: ${ratedCount}/${ISO_STEPS}曲）`;
+      statusMsg = `スキップを記録 → 割り込み対応曲の別候補を選出しました`;
     } else {
-      statusMsg = `スキップを記録 → ISO Step ${isoStep} の別曲を選出しました（通常評価: ${ratedCount}/${ISO_STEPS}曲）`;
+      statusMsg = `スキップを記録 → ISO Step ${isoStep} の別曲を選出しました`;
     }
 
     const nextTrack = pickNextRandomTrack(isoStep, nextEmergency, playedIds);
@@ -1071,6 +1128,7 @@ export default function Home() {
       setCurrentTrackId(nextTrack.id);
       setActiveEmergency(nextEmergency);
       setPlayedInSetCount((c) => c + 1);
+      setElapsedSec(0);
     }
 
     setFeedbackStatus({
@@ -1080,10 +1138,58 @@ export default function Home() {
     setSaving(false);
   };
 
-  // TOP5リストから手動差し替え（非常用）
+  // ==========================================
+  // セット最終評価（手順書ステップ9：目標の気分に近づけたか）
+  // ==========================================
+  const recordFinalEvaluation = async () => {
+    if (finalRating === null || saving) return;
+    setSaving(true);
+
+    const entry: LogEntry = {
+      timestamp: new Date().toISOString(),
+      participant_id: participantId.trim() || "P001",
+      scenario_id: scenarioId,
+      event_type: "FINAL_EVAL",
+      rating: finalRating,
+      memo: finalMemo.trim(),
+      who,
+      mood,
+      time_of_day: time,
+      weather,
+      season,
+      location,
+      drive_mode: drive,
+      emergency: "none",
+      iso_step: ISO_STEPS,
+      target_valence: Number(calculation.goalV.toFixed(3)),
+      target_energy: Number(calculation.goalE.toFixed(3)),
+      target_bpm_min: Math.round(calculation.targetBpmMin),
+      target_bpm_max: Math.round(calculation.targetBpmMax),
+      target_vibe: calculation.targetVibeLabel,
+      track_title: "[SET_FINAL_EVAL]",
+      track_artist: "",
+      track_valence: 0,
+      track_energy: 0,
+      track_bpm: 0,
+      track_vibe: "",
+      total_score: 0,
+      spotify_id: "",
+    };
+
+    setSessionLogs((prev) => [...prev, entry]);
+    await postToSupabase(entry);
+
+    setFinalSaved(true);
+    setSaving(false);
+    setAlertMessage(null);
+    stopCurrentAudio();
+    setPhase("finished");
+  };
+
   const handleManualPickFromTop5 = (trackId: string) => {
     setCurrentTrackId(trackId);
     setPlayedIds((prev) => (prev.includes(trackId) ? prev : [...prev, trackId]));
+    setElapsedSec(0);
   };
 
   const handleExportCsv = () => {
@@ -1110,6 +1216,7 @@ export default function Home() {
   };
 
   const startExperiment = () => {
+    stopCurrentAudio();
     const firstTrack = pickNextRandomTrack(1, "none", playedIds);
     if (!firstTrack) return;
 
@@ -1125,12 +1232,17 @@ export default function Home() {
     setAlertMessage(null);
     setRating(null);
     setMemo("");
+    setFinalRating(null);
+    setFinalMemo("");
+    setFinalSaved(false);
+    setElapsedSec(0);
+    setTimerRunning(false);
     setFeedbackStatus(null);
     setPhase("running");
   };
 
   const currentScenario =
-    SCENARIOS.find((s) => s.id === scenarioId) || SCENARIOS[0];
+    scenarios.find((s) => s.id === scenarioId) || scenarios[0];
   const uriCount = useMemo(
     () => tracks.filter((t) => t.spotifyId).length,
     [tracks]
@@ -1143,8 +1255,7 @@ export default function Home() {
           calculation.targetBpmMax
         )}`;
 
-  // 今の曲の評価でセット完了になるかどうか
-  const willCompleteAfterThisEval =
+  const willCompleteTracksAfterThisEval =
     pendingEmergency === "none" &&
     (activeEmergency !== "none"
       ? ratedCount >= ISO_STEPS
@@ -1185,7 +1296,9 @@ export default function Home() {
                 </button>
                 <button
                   onClick={() => {
+                    stopCurrentAudio();
                     setAlertMessage(null);
+                    setTimerRunning(false);
                     setPhase("finished");
                   }}
                   className="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-700 hover:bg-rose-600 text-white"
@@ -1203,9 +1316,31 @@ export default function Home() {
         {phase === "setup" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <section className="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-              <h2 className="text-sm font-bold text-amber-400 uppercase tracking-wider">
-                STEP 1. 被験者ID ＆ 実験シナリオ選択（運営設定）
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-amber-400 uppercase tracking-wider">
+                  STEP 1. 被験者ID ＆ シナリオ選択（運営設定）
+                </h2>
+                <button
+                  onClick={shuffleScenarios}
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300"
+                >
+                  🎲 順序をランダムシャッフル
+                </button>
+              </div>
+
+              {/* 事前説明音声（/audio/intro.wav）再生ボタン */}
+              <button
+                onClick={toggleIntroAudio}
+                className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-2 ${
+                  isIntroPlaying
+                    ? "bg-rose-900/70 border-rose-400 text-white animate-pulse"
+                    : "bg-slate-950 hover:bg-slate-800 border-sky-500/50 text-sky-300"
+                }`}
+              >
+                {isIntroPlaying
+                  ? "⏹ 事前説明音声を停止する（再生中...）"
+                  : "📢 事前説明スクリプト音声を再生する（1:16）"}
+              </button>
 
               <div>
                 <label className="text-xs text-slate-400 block mb-1">
@@ -1222,9 +1357,9 @@ export default function Home() {
 
               <div className="space-y-2">
                 <label className="text-xs text-slate-400 block">
-                  実施するシナリオ（選ぶと環境条件が自動セットされます）
+                  実施するシナリオ（選ぶと環境条件・推奨UIが自動セットされます）
                 </label>
-                {SCENARIOS.map((sc) => (
+                {scenarios.map((sc, idx) => (
                   <button
                     key={sc.id}
                     onClick={() => applyScenario(sc)}
@@ -1234,7 +1369,12 @@ export default function Home() {
                         : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
                     }`}
                   >
-                    <div className="font-bold text-sm">{sc.label}</div>
+                    <div className="font-bold text-sm">
+                      <span className="text-slate-500 mr-1.5">
+                        [{idx + 1}番目]
+                      </span>
+                      {sc.label}
+                    </div>
                     <div className="text-xs text-slate-300 mt-0.5">
                       {sc.videoLabel}
                     </div>
@@ -1250,7 +1390,7 @@ export default function Home() {
             <section className="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5 flex flex-col justify-between">
               <div className="space-y-5">
                 <h2 className="text-sm font-bold text-sky-400 uppercase tracking-wider">
-                  STEP 2. 2タップUI入力（被験者操作）
+                  STEP 2. 2タップUI入力（運営による代理入力）
                 </h2>
 
                 <div>
@@ -1332,7 +1472,10 @@ export default function Home() {
                       🚨 割り込み音声案内を再生中...（終了後に自動で元の画面へ戻ります）
                     </span>
                     <button
-                      onClick={() => setAlertMessage(null)}
+                      onClick={() => {
+                        stopCurrentAudio();
+                        setAlertMessage(null);
+                      }}
                       className="text-xs text-rose-200 underline"
                     >
                       今すぐ閉じる
@@ -1356,14 +1499,14 @@ export default function Home() {
                 </div>
               )}
 
-              {/* ISO 3曲ステップ進捗バー */}
+              {/* ISO 3曲ステップ進捗バー ＆ 運営用タイマー */}
               <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-xs font-semibold text-amber-300">
                     {currentScenario.label} ｜ {WHO_CONFIG[who].label} ×{" "}
                     {MOOD_CONFIG[mood].label}
                   </div>
-                  <div className="flex items-center gap-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
                     {activeEmergency !== "none" ? (
                       <span className="px-2.5 py-1 rounded-lg bg-rose-900/80 text-rose-200 font-bold">
                         🚨 割り込み対応（カウント外）
@@ -1376,6 +1519,44 @@ export default function Home() {
                     <span className="px-2.5 py-1 rounded-lg bg-emerald-900/80 text-emerald-300 font-bold">
                       通常評価: {ratedCount} / {ISO_STEPS}曲
                     </span>
+                  </div>
+                </div>
+
+                {/* 運営用 30秒 / 1分30秒タイマー */}
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs">
+                  <div className="flex items-center gap-2 font-mono">
+                    <span className="text-slate-400">⏱ 経過時間:</span>
+                    <span
+                      className={`font-bold text-sm ${
+                        elapsedSec >= 90
+                          ? "text-emerald-400"
+                          : elapsedSec >= 30
+                          ? "text-sky-400"
+                          : "text-white"
+                      }`}
+                    >
+                      {formatSec(elapsedSec)}
+                    </span>
+                    <span className="text-[10px] text-slate-500">
+                      (合図OK: 0:30〜 / 1番目安: 1:30)
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => setTimerRunning((v) => !v)}
+                      className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-semibold"
+                    >
+                      {timerRunning ? "⏸ 停止" : "▶ 計測"}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setTimerRunning(false);
+                        setElapsedSec(0);
+                      }}
+                      className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300"
+                    >
+                      ↺
+                    </button>
                   </div>
                 </div>
 
@@ -1458,13 +1639,13 @@ export default function Home() {
                       </div>
                     )}
 
-                    {/* 5段階評価 ＋ 自由記述メモ */}
+                    {/* 5段階評価 ＋ 自由記述メモ ／ 3曲完了後はセット最終評価 */}
                     <div className="pt-3 border-t border-slate-800 space-y-3">
-                      {!isSetComplete ? (
+                      {!isTracksComplete ? (
                         <>
                           <div className="flex items-center justify-between">
                             <span className="text-xs text-slate-300 font-semibold">
-                              この曲の評価（1: 全く合っていない 〜 5: とても合っている）
+                              この曲の評価（状況・空気感に合っていたか：1〜5）
                             </span>
                             {rating !== null && (
                               <span className="text-xs text-cyan-400 font-bold">
@@ -1493,7 +1674,7 @@ export default function Home() {
                             type="text"
                             value={memo}
                             onChange={(e) => setMemo(e.target.value)}
-                            placeholder="自由記述メモ（例：海辺の雰囲気にピッタリ等）"
+                            placeholder="自由記述メモ（評価1・2・5の理由や任意コメント）"
                             className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-cyan-400"
                           />
 
@@ -1507,8 +1688,8 @@ export default function Home() {
                                 ? "記録中..."
                                 : pendingEmergency !== "none"
                                 ? "評価を記録して割り込み対応曲へ ➔"
-                                : willCompleteAfterThisEval
-                                ? "評価を記録して3曲完了 ✓"
+                                : willCompleteTracksAfterThisEval
+                                ? "評価を記録して最終評価へ ➔"
                                 : activeEmergency !== "none"
                                 ? "評価を記録して本来の軌道へ復帰 ➔"
                                 : "評価を記録して次の曲へ ➔"}
@@ -1523,15 +1704,52 @@ export default function Home() {
                           </div>
                         </>
                       ) : (
-                        <button
-                          onClick={() => {
-                            setAlertMessage(null);
-                            setPhase("finished");
-                          }}
-                          className="w-full py-3.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm transition"
-                        >
-                          ✅ 全3曲の評価完了！1セット終了画面へ進む ➔
-                        </button>
+                        <div className="bg-cyan-950/40 border border-cyan-500/50 rounded-xl p-4 space-y-3">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-cyan-300">
+                              🏁 セット最終評価：最終的に目標の気分に近づけたか（1〜5）
+                            </span>
+                            {finalRating !== null && (
+                              <span className="text-xs text-white font-bold">
+                                {FINAL_RATING_LABELS[finalRating]}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="grid grid-cols-5 gap-2">
+                            {[1, 2, 3, 4, 5].map((num) => (
+                              <button
+                                key={num}
+                                onClick={() => setFinalRating(num)}
+                                className={`py-3 rounded-xl font-bold text-lg border transition ${
+                                  finalRating === num
+                                    ? "bg-cyan-400 border-white text-slate-950 scale-[1.02]"
+                                    : "bg-slate-950 border-slate-700 text-slate-300 hover:border-cyan-400"
+                                }`}
+                              >
+                                {num}
+                              </button>
+                            ))}
+                          </div>
+
+                          <input
+                            type="text"
+                            value={finalMemo}
+                            onChange={(e) => setFinalMemo(e.target.value)}
+                            placeholder="セット全体の感想・メモ（任意）"
+                            className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-cyan-400"
+                          />
+
+                          <button
+                            disabled={saving || finalRating === null || finalSaved}
+                            onClick={recordFinalEvaluation}
+                            className="w-full py-3.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-bold text-sm transition"
+                          >
+                            {saving
+                              ? "記録中..."
+                              : "✅ 最終評価を記録して1セット終了へ進む"}
+                          </button>
+                        </div>
                       )}
 
                       {feedbackStatus && (
@@ -1560,7 +1778,7 @@ export default function Home() {
               <section className="lg:col-span-5 space-y-4">
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                   <h3 className="text-xs font-bold text-rose-400 uppercase tracking-wider">
-                    拡張A：緊急割り込み（音声再生 → 次曲のみカウント外で強制制限）
+                    拡張A：緊急割り込み（急ブレーキ/眠気＝次曲のみ強制 / 疲労＝音声のみ）
                   </h3>
                   <div className="grid grid-cols-3 gap-2 text-xs">
                     <button
@@ -1577,9 +1795,9 @@ export default function Home() {
                     </button>
                     <button
                       onClick={() => triggerEmergency("fatigue")}
-                      className="py-2 rounded-lg bg-orange-950 hover:bg-orange-900 border border-orange-600 text-orange-200 font-bold"
+                      className="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold"
                     >
-                      ☕ 疲労蓄積
+                      ☕ 疲労(音声のみ)
                     </button>
                   </div>
                   {pendingEmergency !== "none" && (
@@ -1621,15 +1839,6 @@ export default function Home() {
                       <option value="heavy">⛈️ 雪・豪雨</option>
                     </select>
                     <select
-                      value={season}
-                      onChange={(e) => setSeason(e.target.value as SeasonKey)}
-                      className="bg-slate-950 border border-slate-700 rounded-lg p-2"
-                    >
-                      <option value="normal">🍃 春・秋 (補正なし)</option>
-                      <option value="summer">🌻 夏 (+0.1/+0.1)</option>
-                      <option value="winter">❄️ 冬 (-0.1/-0.1)</option>
-                    </select>
-                    <select
                       value={location}
                       onChange={(e) =>
                         setLocation(e.target.value as LocationKey)
@@ -1644,7 +1853,7 @@ export default function Home() {
                     <select
                       value={drive}
                       onChange={(e) => setDrive(e.target.value as DriveKey)}
-                      className="col-span-2 bg-slate-950 border border-slate-700 rounded-lg p-2"
+                      className="bg-slate-950 border border-slate-700 rounded-lg p-2"
                     >
                       <option value="normal">🚗 通常走行</option>
                       <option value="jam">🚦 渋滞</option>
