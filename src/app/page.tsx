@@ -82,6 +82,7 @@ type LogEntry = {
 };
 
 const ISO_STEPS = 3;
+const MAX_SCORE = 9.3;
 
 // ==========================================
 // 実験シナリオ定義（最新手順書・全6セット）
@@ -356,7 +357,7 @@ function formatSec(sec: number): string {
 }
 
 // ==========================================
-// 最新フローチャート準拠：Step 0〜4 ターゲット算出 & 10点満点スコアリング
+// 最新システム設計図 (2) 準拠：Step 0〜4 ターゲット算出 & 9.3点満点スコアリング
 // ==========================================
 function computeTargetsAndRanked(params: {
   tracks: Track[];
@@ -409,7 +410,7 @@ function computeTargetsAndRanked(params: {
   const validFactors: ContextFactor[] = [];
   const gatedLogs: GateLogItem[] = [];
 
-  // ① 走行状況（通常走行はスルー）
+  // ① 走行状況（渋滞・高速道路は常時有効、通常走行はスルー）
   if (drive === "jam") {
     validFactors.push({
       priority: 1,
@@ -442,7 +443,7 @@ function computeTargetsAndRanked(params: {
     });
   }
 
-  // ② 天気（晴れ・曇りは標準状態としてスルー）
+  // ② 天気（晴れ・曇りは標準状態のため無効、雨・雪/豪雨は常時有効）
   if (weather === "heavy") {
     validFactors.push({
       priority: 2,
@@ -468,15 +469,14 @@ function computeTargetsAndRanked(params: {
       category: "天気",
       label: "晴れ・曇り",
       status: "gated",
-      reason: "標準状態のためスルー",
+      reason: "標準状態のため無効",
       shiftV: 0,
       shiftE: 0,
     });
   }
 
-  // ③ ロケーション（夜または雨・雪/豪雨のときは景色が見えないため無効化）
-  const isLocationVisible =
-    time !== "night" && weather !== "rain" && weather !== "heavy";
+  // ③ ロケーション（海辺・見晴らしのいい道は夜以外かつ晴天のみ有効、山道は常時有効）
+  const isScenicVisible = time !== "night" && weather === "clear";
   const locNameMap: Record<LocationKey, string> = {
     normal: "市街地・通常",
     sea: "海辺",
@@ -493,13 +493,25 @@ function computeTargetsAndRanked(params: {
       shiftV: 0,
       shiftE: 0,
     });
-  } else if (!isLocationVisible) {
+  } else if (location === "mountain") {
+    // 山道は常時有効
+    validFactors.push({
+      priority: 3,
+      category: "ロケーション",
+      label: "山道",
+      shiftV: 0.05,
+      shiftE: 0.15,
+      bpmRange: [110, 130],
+      vibe: "Focus",
+      instRule: (i) => i < 0.4,
+    });
+  } else if (!isScenicVisible) {
     gatedLogs.push({
       priority: 3,
       category: "ロケーション",
       label: locNameMap[location],
       status: "gated",
-      reason: "夜/雨天で視界不良のため無効",
+      reason: "夜/悪天候で視界不良のため無効",
       shiftV: 0,
       shiftE: 0,
     });
@@ -512,17 +524,6 @@ function computeTargetsAndRanked(params: {
       shiftE: 0.1,
       bpmRange: [105, 125],
       vibe: "Refresh",
-    });
-  } else if (location === "mountain") {
-    validFactors.push({
-      priority: 3,
-      category: "ロケーション",
-      label: "山道",
-      shiftV: 0.05,
-      shiftE: 0.15,
-      bpmRange: [110, 130],
-      vibe: "Focus",
-      instRule: (i) => i < 0.4,
     });
   } else if (location === "scenic") {
     validFactors.push({
@@ -558,7 +559,7 @@ function computeTargetsAndRanked(params: {
       season === "normal"
         ? "春・秋は補正なし"
         : season === "summer"
-        ? "夏は晴れ時のみ有効"
+        ? "夏は晴れ/曇り時のみ有効"
         : "冬は雪/豪雨時のみ有効";
     gatedLogs.push({
       priority: 4,
@@ -577,7 +578,6 @@ function computeTargetsAndRanked(params: {
   const appliedFactors = sortedValid.slice(0, 2);
   const droppedFactors = sortedValid.slice(2);
 
-  // 途中計算表示用ログ（優先度1〜4の順に並べる）
   const gateLogs: GateLogItem[] = [
     ...appliedFactors.map((f) => ({
       priority: f.priority,
@@ -763,7 +763,7 @@ function computeTargetsAndRanked(params: {
   }
 
   // ---------------------------------------------------
-  // 総合スコア計算式（10点満点）
+  // 総合スコア計算式（最新設計図準拠：9.3点満点 / Inst重み 0.3）
   // ---------------------------------------------------
   const scoreTrack = (t: Track) => {
     const sv = (1.0 - Math.abs(targetV - t.valence)) * 3.0;
@@ -779,7 +779,7 @@ function computeTargetsAndRanked(params: {
     )
       ? 1.0
       : 0.0;
-    const sinst = checkInstBonus(t.instrumentalness) ? 1.0 : 0.0;
+    const sinst = checkInstBonus(t.instrumentalness) ? 0.3 : 0.0;
 
     const total = sv + se + sbpm + svibe + sinst;
     return {
@@ -1056,7 +1056,9 @@ export default function Home() {
     audio.onerror = () => {
       setIsIntroPlaying(false);
       audioRef.current = null;
-      alert("public/audio/intro.wav が見つかりません。ファイル配置を確認してください。");
+      alert(
+        "public/audio/intro.wav が見つかりません。ファイル配置を確認してください。"
+      );
     };
     audio.play().catch(() => {
       setIsIntroPlaying(false);
@@ -1771,7 +1773,6 @@ export default function Home() {
                   </div>
                 </div>
 
-                {/* Step 3 有効ゲート＋上位2つ採用状況の可視化 */}
                 <div className="text-[11px] text-slate-400 bg-slate-950/70 border border-slate-800/80 rounded-lg px-3 py-1.5 flex items-center justify-between gap-2">
                   <span>Step 3 採用シフト（上位2つ）:</span>
                   <span className="text-sky-300 font-semibold">
@@ -1791,7 +1792,8 @@ export default function Home() {
                           {activeEmergency !== "none"
                             ? "🚨 割り込み対応・カウント外"
                             : `ISO Step ${isoStep}`}
-                          {" / "}スコア: {activeItem.total.toFixed(2)} / 10.00）
+                          {" / "}スコア: {activeItem.total.toFixed(2)} /{" "}
+                          {MAX_SCORE.toFixed(2)}）
                         </div>
                         <h2 className="text-xl font-bold text-white mt-0.5">
                           {activeItem.track.title}
@@ -2044,8 +2046,8 @@ export default function Home() {
                       className="bg-slate-950 border border-slate-700 rounded-lg p-2"
                     >
                       <option value="normal">🏙️ 市街地・通常</option>
-                      <option value="sea">🏖️ 海辺 (+Refresh)</option>
-                      <option value="mountain">⛰️ 山道 (+Focus)</option>
+                      <option value="sea">🏖️ 海辺 (昼晴天のみ)</option>
+                      <option value="mountain">⛰️ 山道 (常時有効)</option>
                       <option value="scenic">🌅 見晴らしのいい道</option>
                     </select>
                     <select
@@ -2131,7 +2133,7 @@ export default function Home() {
                       </span>
                     </div>
 
-                    {/* タブ1：既存の10点満点スコアリング計算式 */}
+                    {/* タブ1：9.3点満点スコアリング計算式 */}
                     {calcTab === "score" ? (
                       <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-[11px] space-y-1.5 text-slate-300">
                         <div className="flex justify-between gap-2">
@@ -2167,7 +2169,7 @@ export default function Home() {
                         <div className="flex justify-between gap-2">
                           <span className="text-slate-400">
                             Vibe: [{activeItem.track.vibe || "-"}] vs [
-                            {calculation.targetVibeLabel}]
+                            {calculation.targetVibeLabel}] (重み1.0)
                           </span>
                           <span className="text-emerald-300 font-bold shrink-0">
                             = +{activeItem.breakdown.svibe.toFixed(1)}
@@ -2177,7 +2179,7 @@ export default function Home() {
                         <div className="flex justify-between gap-2">
                           <span className="text-slate-400">
                             Inst: ({activeItem.track.instrumentalness.toFixed(2)})
-                            条件判定
+                            条件判定 (重み0.3)
                           </span>
                           <span className="text-emerald-300 font-bold shrink-0">
                             = +{activeItem.breakdown.sinst.toFixed(1)}
@@ -2189,7 +2191,8 @@ export default function Home() {
                             合計スコア
                           </span>
                           <span className="text-emerald-400 font-extrabold">
-                            {activeItem.total.toFixed(2)} / 10.00 pt
+                            {activeItem.total.toFixed(2)} /{" "}
+                            {MAX_SCORE.toFixed(2)} pt
                           </span>
                         </div>
                       </div>
@@ -2201,9 +2204,9 @@ export default function Home() {
                           <div className="text-[10px] text-sky-400 font-bold mb-0.5">
                             Step 2. 時間帯ベース ({TIME_CONFIG[time].label})
                           </div>
-                          <div className="text-slate-300">
-                            Base: V={calculation.baseV.toFixed(2)} / E=
-                            {calculation.baseE.toFixed(2)} / BPM:
+                          <div className="text-slate-200">
+                            ベース値: V = {calculation.baseV.toFixed(2)} / E ={" "}
+                            {calculation.baseE.toFixed(2)} / BPM:{" "}
                             {calculation.baseBpmRange[0]}~
                             {calculation.baseBpmRange[1]}
                           </div>
@@ -2211,18 +2214,18 @@ export default function Home() {
 
                         {/* Step 3: 有効ゲート & 優先順位トップ2 */}
                         <div className="border-t border-slate-800 pt-2">
-                          <div className="text-[10px] text-sky-400 font-bold mb-1">
+                          <div className="text-[10px] text-sky-400 font-bold mb-1.5">
                             Step 3. 有効ゲート ＆ 優先順位 (①走行＞②天気＞③ロケ＞④季節)
                           </div>
-                          <div className="space-y-1">
+                          <div className="space-y-1.5">
                             {calculation.gateLogs.map((g) => (
                               <div
                                 key={g.priority}
-                                className="flex items-center justify-between gap-2 text-[10px]"
+                                className="flex flex-wrap items-center justify-between gap-1 text-[10px] bg-slate-900/70 px-2 py-1 rounded-lg"
                               >
-                                <div className="truncate">
+                                <div className="flex items-center gap-1.5">
                                   <span
-                                    className={`inline-block px-1.5 py-0.5 rounded mr-1.5 font-bold ${
+                                    className={`inline-block px-1.5 py-0.5 rounded font-bold ${
                                       g.status === "adopted"
                                         ? "bg-emerald-900/80 text-emerald-300"
                                         : g.status === "dropped"
@@ -2236,16 +2239,17 @@ export default function Home() {
                                       ? "3位以下"
                                       : "無効"}
                                   </span>
-                                  <span className="text-slate-200">
+                                  <span className="text-slate-200 font-bold">
                                     {g.priority}.{g.label}
                                   </span>
-                                  <span className="text-slate-500 ml-1">
+                                  <span className="text-slate-500">
                                     ({g.reason})
                                   </span>
                                 </div>
                                 {g.status === "adopted" && (
-                                  <span className="text-emerald-300 shrink-0">
-                                    V{fmtSigned(g.shiftV)} E{fmtSigned(g.shiftE)}
+                                  <span className="text-emerald-300 font-bold shrink-0">
+                                    シフト: V {fmtSigned(g.shiftV)} / E{" "}
+                                    {fmtSigned(g.shiftE)}
                                   </span>
                                 )}
                               </div>
@@ -2256,7 +2260,7 @@ export default function Home() {
                         {/* 出発点（合計・Clamp） */}
                         <div className="border-t border-slate-800 pt-2 space-y-0.5">
                           <div className="text-[10px] text-sky-400 font-bold">
-                            出発点 = Clamp(Base + 採用シフト計, 0~1)
+                            出発点 = Clamp(ベース値 + 採用シフト計, 0.00~1.00)
                           </div>
                           <div>
                             V: {calculation.baseV.toFixed(2)}{" "}
