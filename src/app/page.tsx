@@ -561,7 +561,9 @@ function computeTargetsAndRanked(params: {
       label: season === "summer" ? "夏" : "春・秋・冬",
       status: "gated",
       reason:
-        season === "summer" ? "夏は晴れ/曇り時のみ有効" : "補正なし（雪は天気で判定）",
+        season === "summer"
+          ? "夏は晴れ/曇り時のみ有効"
+          : "補正なし（雪は天気で判定）",
       detail: "-",
     });
   }
@@ -669,7 +671,8 @@ function computeTargetsAndRanked(params: {
 
   const rawGoalV = mood === "auto" ? startV : moodRule.v ?? startV;
   const rawGoalE = mood === "auto" ? startE : moodRule.e ?? startE;
-  const rawGoalBpm = mood === "auto" ? startBpmCenter : moodRule.bpm ?? startBpmCenter;
+  const rawGoalBpm =
+    mood === "auto" ? startBpmCenter : moodRule.bpm ?? startBpmCenter;
 
   const goalV = clamp(rawGoalV, whoRule.vRange[0], whoRule.vRange[1]);
   const goalE = clamp(rawGoalE, whoRule.eRange[0], whoRule.eRange[1]);
@@ -701,7 +704,7 @@ function computeTargetsAndRanked(params: {
   let targetE = clamp(preClipTargetE, whoRule.eRange[0], whoRule.eRange[1]);
 
   // BPM：通常は中心値 ±15、高速道路は 110 ±10（100〜120）強制固定
-  let bpmTolerance = hasForceHighway ? 10 : 15;
+  const bpmTolerance = hasForceHighway ? 10 : 15;
   let targetBpmCenter = clamp(
     hasForceHighway ? 110 : interpBpm,
     whoRule.bpmClipRange[0],
@@ -806,7 +809,7 @@ function computeTargetsAndRanked(params: {
     return {
       track: t,
       total,
-      breakdown: { sv, se, sbpm, svibe },
+      breakdown: { sv, se, sbpm, svibe, bpmDiff },
     };
   };
 
@@ -814,12 +817,13 @@ function computeTargetsAndRanked(params: {
   const pool = unplayedPool.length > 0 ? unplayedPool : filteredPool;
 
   // Step.0 ハード抽出一致時は通常スコア計算を行わず候補プールからランダム選出用リストを返す
-  const ranked = isEmergencyHardFilter && filteredPool.length !== tracks.length
-    ? pool.map(scoreTrack).slice(0, 5)
-    : pool
-        .map(scoreTrack)
-        .sort((a, b) => b.total - a.total)
-        .slice(0, 5);
+  const ranked =
+    isEmergencyHardFilter && filteredPool.length !== tracks.length
+      ? pool.map(scoreTrack).slice(0, 5)
+      : pool
+          .map(scoreTrack)
+          .sort((a, b) => b.total - a.total)
+          .slice(0, 5);
 
   return {
     baseV,
@@ -1122,7 +1126,6 @@ export default function Home() {
 
   // Step.0 カテゴリ内優先順位：眠気(1) > 急ブレーキ(2) > 疲労(3)
   const triggerEmergency = (type: "brake" | "drowsy" | "fatigue") => {
-    // すでに最優先の「眠気」が予約中の場合、低優先度による上書き・音声重複を抑止
     if (pendingEmergency === "drowsy" && type !== "drowsy") {
       setFeedbackStatus({
         type: "error",
@@ -1203,7 +1206,9 @@ export default function Home() {
           rating: entry.rating,
           feedback: entry.rating !== null ? (entry.rating >= 4 ? 1 : 0) : null,
           memo: entry.track_familiarity
-            ? `[${entry.track_familiarity === "known" ? "既知" : "未知"}] ${entry.memo}`.trim()
+            ? `[${
+                entry.track_familiarity === "known" ? "既知" : "未知"
+              }] ${entry.memo}`.trim()
             : entry.memo || null,
           who: entry.who,
           mood: entry.mood,
@@ -2325,8 +2330,32 @@ export default function Home() {
 
                             <div className="flex justify-between gap-2">
                               <span className="text-slate-400">
-                                BPM: 曲{Math.round(activeItem.track.bpm)} vs{" "}
-                                {targetBpmDisplay} × 1.5
+                                {activeItem.breakdown.bpmDiff === 0 ? (
+                                  <>
+                                    BPM: 曲{Math.round(activeItem.track.bpm)}{" "}
+                                    ({Math.round(calculation.targetBpmMin)}~
+                                    {Math.round(calculation.targetBpmMax)}
+                                    範囲内) → 1.0 × 1.5
+                                  </>
+                                ) : (
+                                  <>
+                                    BPM: 曲{Math.round(activeItem.track.bpm)}{" "}
+                                    ({Math.round(calculation.targetBpmMin)}~
+                                    {Math.round(calculation.targetBpmMax)}から
+                                    {activeItem.track.bpm <
+                                    calculation.targetBpmMin
+                                      ? "-"
+                                      : "+"}
+                                    {Number(
+                                      activeItem.breakdown.bpmDiff.toFixed(1)
+                                    )}
+                                    ) → (1 -{" "}
+                                    {Number(
+                                      activeItem.breakdown.bpmDiff.toFixed(1)
+                                    )}
+                                    /60) × 1.5
+                                  </>
+                                )}
                               </span>
                               <span className="text-amber-300 font-bold shrink-0">
                                 = {activeItem.breakdown.sbpm.toFixed(2)}
