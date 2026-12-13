@@ -13,7 +13,6 @@ type Track = {
   valence: number;
   energy: number;
   bpm: number;
-  instrumentalness: number;
   vibe: string;
   spotifyId: string | null;
 };
@@ -21,23 +20,26 @@ type Track = {
 type WhoKey = "alone" | "partner" | "friend" | "family";
 type MoodKey = "relax" | "refresh" | "party" | "focus" | "emotional" | "auto";
 type TimeKey = "morning" | "noon" | "evening" | "night";
-type WeatherKey = "clear" | "rain" | "heavy";
-type SeasonKey = "normal" | "summer" | "winter";
+type WeatherKey = "clear" | "rain" | "snow" | "heavy";
+type SeasonKey = "normal" | "summer";
 type LocationKey = "normal" | "sea" | "mountain" | "scenic";
 type DriveKey = "normal" | "jam" | "highway";
 type EmergencyKey = "none" | "drowsy" | "brake";
+type FamiliarityKey = "known" | "unknown";
 type Phase = "setup" | "running" | "finished";
 
 type ContextFactor = {
   priority: number; // 1:走行状況 > 2:天気 > 3:ロケーション > 4:季節
   category: string;
   label: string;
-  shiftV: number;
-  shiftE: number;
-  bpmRange?: [number, number];
-  forceBpm?: boolean;
+  kind: "shift" | "zone";
+  shiftV?: number;
+  shiftE?: number;
+  zoneV?: [number, number];
+  zoneE?: [number, number];
+  bpmCenter?: number;
+  forceHighway?: boolean;
   vibe?: string;
-  instRule?: (i: number) => boolean;
 };
 
 type GateLogItem = {
@@ -46,8 +48,7 @@ type GateLogItem = {
   label: string;
   status: "adopted" | "dropped" | "gated";
   reason: string;
-  shiftV: number;
-  shiftE: number;
+  detail: string;
 };
 
 type LogEntry = {
@@ -56,6 +57,7 @@ type LogEntry = {
   scenario_id: string;
   event_type: "EVAL" | "SKIP" | "FINAL_EVAL";
   rating: number | null;
+  track_familiarity: FamiliarityKey | "";
   memo: string;
   who: WhoKey;
   mood: MoodKey;
@@ -68,6 +70,7 @@ type LogEntry = {
   iso_step: number;
   target_valence: number;
   target_energy: number;
+  target_bpm_center: number;
   target_bpm_min: number;
   target_bpm_max: number;
   target_vibe: string;
@@ -82,10 +85,10 @@ type LogEntry = {
 };
 
 const ISO_STEPS = 3;
-const MAX_SCORE = 9.3;
+const MAX_SCORE = 8.0;
 
 // ==========================================
-// 実験シナリオ定義（最新手順書・全6セット）
+// 実験シナリオ定義（v19・全6セット）
 // ==========================================
 type ScenarioPreset = {
   id: string;
@@ -116,7 +119,7 @@ const INITIAL_SCENARIOS: ScenarioPreset[] = [
   {
     id: "exp1_B",
     label: "② 実験群1（デバフ回復）",
-    videoLabel: "動画B：夕夜 × 雨 × 渋滞（ストップ＆ゴー）",
+    videoLabel: "動画B：夜 × 雨 × 混雑（ストップ＆ゴー）",
     recommendedWho: "alone",
     recommendedMood: "refresh",
     time: "night",
@@ -128,7 +131,7 @@ const INITIAL_SCENARIOS: ScenarioPreset[] = [
   {
     id: "exp2_C",
     label: "③ 実験群2（高速道路・疲労軽減）",
-    videoLabel: "動画C：昼 × 晴れ × 高速道路（一定速度）",
+    videoLabel: "動画C：昼 × 曇り × 高速道路（一定速度）",
     recommendedWho: "alone",
     recommendedMood: "refresh",
     time: "noon",
@@ -152,7 +155,7 @@ const INITIAL_SCENARIOS: ScenarioPreset[] = [
   {
     id: "exp4_E_clip",
     label: "⑤ 実験群4（UI矛盾・壁）",
-    videoLabel: "動画E（動画A使い回し）：昼 × 晴れ × 市街地",
+    videoLabel: "動画E：昼 × 曇り × 市街地",
     recommendedWho: "friend",
     recommendedMood: "emotional",
     time: "noon",
@@ -164,7 +167,7 @@ const INITIAL_SCENARIOS: ScenarioPreset[] = [
   {
     id: "exp5_F_loc",
     label: "⑥ 実験群5（環境変化・Zero-UI）",
-    videoLabel: "動画F：昼 × 晴れ × 市街地 → 海辺（※途中で海辺へ切替）",
+    videoLabel: "動画F：昼 × 曇り × 市街地 → 海辺（※1:30時点で海辺突入）",
     recommendedWho: "alone",
     recommendedMood: "auto",
     time: "noon",
@@ -176,7 +179,7 @@ const INITIAL_SCENARIOS: ScenarioPreset[] = [
 ];
 
 // ==========================================
-// 最新システム設計図 (3) 準拠マスタデータ
+// システム設計図_v19.xlsx 準拠マスタデータ（4軸・8点満点モデル）
 // ==========================================
 const WHO_CONFIG: Record<
   WhoKey,
@@ -184,8 +187,8 @@ const WHO_CONFIG: Record<
     label: string;
     vRange: [number, number];
     eRange: [number, number];
-    bpmRange: [number, number];
-    maxInst?: number;
+    bpmClipRange: [number, number];
+    bpmFilter: (bpm: number) => boolean;
     desc: string;
   }
 > = {
@@ -193,30 +196,33 @@ const WHO_CONFIG: Record<
     label: "ひとり",
     vRange: [0.0, 1.0],
     eRange: [0.0, 1.0],
-    bpmRange: [0, 300],
+    bpmClipRange: [0, 300],
+    bpmFilter: () => true,
     desc: "フィルターなし（好み最優先）",
   },
   partner: {
     label: "パートナー",
     vRange: [0.3, 0.7],
     eRange: [0.2, 0.7],
-    bpmRange: [0, 120],
-    desc: "V:0.3~0.7 / E:0.2~0.7 / BPM<120",
+    bpmClipRange: [0, 119],
+    bpmFilter: (b) => b < 120,
+    desc: "V:0.30~0.70 / E:0.20~0.70 / BPM<120",
   },
   friend: {
     label: "友人",
     vRange: [0.5, 1.0],
-    eRange: [0.5, 0.9],
-    bpmRange: [100, 300],
-    maxInst: 0.5,
-    desc: "V:0.5~1.0 / E:0.5~0.9 / BPM>100 / Inst<0.50",
+    eRange: [0.4, 1.0],
+    bpmClipRange: [101, 300],
+    bpmFilter: (b) => b > 100,
+    desc: "V:0.50~1.00 / E:0.40~1.00 / BPM>100",
   },
   family: {
     label: "グループ・家族",
-    vRange: [0.4, 0.8],
-    eRange: [0.3, 0.8],
-    bpmRange: [80, 140],
-    desc: "V:0.4~0.8 / E:0.3~0.8 / BPM:80~140",
+    vRange: [0.4, 0.85],
+    eRange: [0.3, 0.88],
+    bpmClipRange: [80, 150],
+    bpmFilter: (b) => b >= 80 && b <= 150,
+    desc: "V:0.40~0.85 / E:0.30~0.88 / BPM:80~150",
   },
 };
 
@@ -227,48 +233,42 @@ const MOOD_CONFIG: Record<
     v?: number;
     e?: number;
     bpm?: number;
-    instRule?: (inst: number) => boolean;
     vibe?: string;
   }
 > = {
   relax: {
     label: "リラックス",
-    v: 0.65,
-    e: 0.25,
+    v: 0.6,
+    e: 0.35,
     bpm: 75,
-    instRule: (i) => i > 0.5,
     vibe: "Chill",
   },
   refresh: {
     label: "気分転換・爽快",
-    v: 0.8,
-    e: 0.7,
+    v: 0.78,
+    e: 0.75,
     bpm: 120,
-    instRule: (i) => i < 0.5,
     vibe: "Refresh",
   },
   party: {
     label: "盛り上がり",
     v: 0.85,
-    e: 0.85,
+    e: 0.93,
     bpm: 150,
-    instRule: (i) => i < 0.3,
     vibe: "Party",
   },
   focus: {
     label: "集中・眠気覚まし",
-    v: 0.5,
-    e: 0.75,
-    bpm: 165,
-    instRule: (i) => i > 0.6,
+    v: 0.58,
+    e: 0.85,
+    bpm: 140,
     vibe: "Focus",
   },
   emotional: {
     label: "エモい・浸りたい",
-    v: 0.35,
-    e: 0.4,
+    v: 0.38,
+    e: 0.52,
     bpm: 90,
-    instRule: (i) => i < 0.5,
     vibe: "Emotional",
   },
   auto: {
@@ -278,12 +278,12 @@ const MOOD_CONFIG: Record<
 
 const TIME_CONFIG: Record<
   TimeKey,
-  { label: string; v: number; e: number; bpmRange: [number, number] }
+  { label: string; v: number; e: number; bpmCenter: number }
 > = {
-  morning: { label: "朝 (6-10時)", v: 0.6, e: 0.6, bpmRange: [100, 120] },
-  noon: { label: "昼 (10-16時)", v: 0.5, e: 0.5, bpmRange: [100, 120] },
-  evening: { label: "夕方 (16-18時)", v: 0.4, e: 0.4, bpmRange: [80, 100] },
-  night: { label: "夜/深夜 (18-5時)", v: 0.3, e: 0.3, bpmRange: [60, 90] },
+  morning: { label: "朝 (6:00-9:59)", v: 0.65, e: 0.6, bpmCenter: 110 },
+  noon: { label: "昼 (10:00-15:59)", v: 0.5, e: 0.5, bpmCenter: 110 },
+  evening: { label: "夕方 (16:00-17:59)", v: 0.4, e: 0.4, bpmCenter: 90 },
+  night: { label: "夜/深夜 (18:00-5:59)", v: 0.3, e: 0.3, bpmCenter: 75 },
 };
 
 const RATING_LABELS: Record<number, string> = {
@@ -303,14 +303,19 @@ const FINAL_RATING_LABELS: Record<number, string> = {
 };
 
 const EMERGENCY_LABELS: Record<Exclude<EmergencyKey, "none">, string> = {
-  brake: "急ブレーキ対応（V>0.6 / E<0.3 / BPM<80 / Inst>0.5 / Chill制限）",
-  drowsy: "眠気検知対応（E>0.8 / BPM>120 / Inst<0.3）",
+  drowsy: "眠気・注意散漫対応（ハード抽出：E>0.80 / BPM>120）",
+  brake: "急ブレーキ対応（ハード抽出：V>0.55 / E<0.35 / BPM<85 / Chill）",
 };
 
 const clamp = (val: number, min: number, max: number) =>
   Math.min(max, Math.max(min, val));
 
 const fmtSigned = (n: number) => `${n >= 0 ? "+" : ""}${n.toFixed(2)}`;
+
+const rollJitter = () => ({
+  v: Math.random() < 0.5 ? 0.1 : -0.1,
+  e: Math.random() < 0.5 ? 0.1 : -0.1,
+});
 
 function parseCSVLine(line: string): string[] {
   const result: string[] = [];
@@ -357,7 +362,8 @@ function formatSec(sec: number): string {
 }
 
 // ==========================================
-// 最新システム設計図 (3) 準拠：Step 0〜4 ターゲット算出 & 9.3点満点スコアリング
+// システム設計図_v19.xlsx 完全準拠：
+// Step 0〜4 ターゲット算出 & 4軸8点満点スコアリング
 // ==========================================
 function computeTargetsAndRanked(params: {
   tracks: Track[];
@@ -370,6 +376,7 @@ function computeTargetsAndRanked(params: {
   drive: DriveKey;
   emergency: EmergencyKey;
   isoStep: number;
+  highwayJitter: { v: number; e: number };
   excludeIds: string[];
 }) {
   const {
@@ -383,53 +390,45 @@ function computeTargetsAndRanked(params: {
     drive,
     emergency,
     isoStep,
+    highwayJitter,
     excludeIds,
   } = params;
-  const stepZeroBased = isoStep - 1;
 
   // ---------------------------------------------------
   // Step 2：主コンテキスト（時間帯）ベース設定
   // ---------------------------------------------------
   const baseV = TIME_CONFIG[time].v;
   const baseE = TIME_CONFIG[time].e;
-  const baseBpmRange = TIME_CONFIG[time].bpmRange;
-  let startBpmMin = baseBpmRange[0];
-  let startBpmMax = baseBpmRange[1];
-
-  const contextInstRules: ((i: number) => boolean)[] = [];
-  const contextVibes: string[] = [];
-
-  if (time === "night") {
-    contextInstRules.push((i) => i > 0.5);
-  }
+  const baseBpmCenter = TIME_CONFIG[time].bpmCenter;
 
   // ---------------------------------------------------
-  // Step 3：有効ゲート判定 ＆ 優先順位ソート（上位2つ抽出）
+  // Step 3：有効ゲート判定 ＆ 優先順位ソート（上位2枠抽出）
   // 優先度: ① 走行状況 > ② 天気 > ③ ロケーション > ④ 季節
   // ---------------------------------------------------
   const validFactors: ContextFactor[] = [];
   const gatedLogs: GateLogItem[] = [];
 
-  // ① 走行状況（渋滞・高速道路は常時有効、通常走行はスルー）
+  // ① 走行状況（混雑 > 高速道路、通常走行はスルー）
   if (drive === "jam") {
     validFactors.push({
       priority: 1,
       category: "走行状況",
-      label: "渋滞",
-      shiftV: -0.2,
-      shiftE: 0.2,
-      bpmRange: [70, 100],
+      label: "混雑",
+      kind: "shift",
+      shiftV: -0.15,
+      shiftE: 0.1,
+      bpmCenter: 85,
     });
   } else if (drive === "highway") {
-    const wave = Math.sin((stepZeroBased * Math.PI) / 2.0) * 0.15;
     validFactors.push({
       priority: 1,
       category: "走行状況",
       label: "高速道路",
-      shiftV: wave,
-      shiftE: wave,
-      bpmRange: [100, 120],
-      forceBpm: true,
+      kind: "shift",
+      shiftV: 0,
+      shiftE: 0,
+      bpmCenter: 110,
+      forceHighway: true,
     });
   } else {
     gatedLogs.push({
@@ -438,30 +437,40 @@ function computeTargetsAndRanked(params: {
       label: "通常走行",
       status: "gated",
       reason: "標準状態のためスルー",
-      shiftV: 0,
-      shiftE: 0,
+      detail: "-",
     });
   }
 
-  // ② 天気（晴れ・曇りは標準状態のため無効、雨・雪/豪雨は常時有効）
+  // ② 天気（吹雪/豪雨 > 雪 > 雨、晴れ・曇りは標準状態のため無効）
   if (weather === "heavy") {
     validFactors.push({
       priority: 2,
       category: "天気",
-      label: "雪/豪雨",
+      label: "吹雪/豪雨",
+      kind: "shift",
       shiftV: -0.2,
       shiftE: -0.3,
-      bpmRange: [60, 90],
-      instRule: (i) => i > 0.6,
+      bpmCenter: 75,
+    });
+  } else if (weather === "snow") {
+    validFactors.push({
+      priority: 2,
+      category: "天気",
+      label: "雪",
+      kind: "shift",
+      shiftV: -0.15,
+      shiftE: -0.25,
+      bpmCenter: 80,
     });
   } else if (weather === "rain") {
     validFactors.push({
       priority: 2,
       category: "天気",
       label: "雨",
+      kind: "shift",
       shiftV: -0.1,
       shiftE: -0.2,
-      bpmRange: [75, 105],
+      bpmCenter: 90,
     });
   } else {
     gatedLogs.push({
@@ -470,12 +479,11 @@ function computeTargetsAndRanked(params: {
       label: "晴れ・曇り",
       status: "gated",
       reason: "標準状態のため無効",
-      shiftV: 0,
-      shiftE: 0,
+      detail: "-",
     });
   }
 
-  // ③ ロケーション（海辺・見晴らしのいい道は夜以外かつ晴天のみ有効、山道は常時有効）
+  // ③ ロケーション（目標帯方式：海辺・見晴らしは夜以外かつ晴天のみ、山道は常時有効）
   const isScenicVisible = time !== "night" && weather === "clear";
   const locNameMap: Record<LocationKey, string> = {
     normal: "市街地・通常",
@@ -490,19 +498,18 @@ function computeTargetsAndRanked(params: {
       label: locNameMap[location],
       status: "gated",
       reason: "標準状態のためスルー",
-      shiftV: 0,
-      shiftE: 0,
+      detail: "-",
     });
   } else if (location === "mountain") {
     validFactors.push({
       priority: 3,
       category: "ロケーション",
       label: "山道",
-      shiftV: 0.05,
-      shiftE: 0.15,
-      bpmRange: [110, 130],
+      kind: "zone",
+      zoneV: [0.45, 0.65],
+      zoneE: [0.65, 0.85],
+      bpmCenter: 120,
       vibe: "Focus",
-      instRule: (i) => i < 0.4,
     });
   } else if (!isScenicVisible) {
     gatedLogs.push({
@@ -511,17 +518,17 @@ function computeTargetsAndRanked(params: {
       label: locNameMap[location],
       status: "gated",
       reason: "夜/悪天候で視界不良のため無効",
-      shiftV: 0,
-      shiftE: 0,
+      detail: "-",
     });
   } else if (location === "sea") {
     validFactors.push({
       priority: 3,
       category: "ロケーション",
       label: "海辺",
-      shiftV: 0.15,
-      shiftE: 0.1,
-      bpmRange: [105, 125],
+      kind: "zone",
+      zoneV: [0.7, 0.9],
+      zoneE: [0.6, 0.8],
+      bpmCenter: 120,
       vibe: "Refresh",
     });
   } else if (location === "scenic") {
@@ -529,53 +536,50 @@ function computeTargetsAndRanked(params: {
       priority: 3,
       category: "ロケーション",
       label: "見晴らしのいい道",
-      shiftV: 0.1,
-      shiftE: 0.05,
-      bpmRange: [100, 120],
+      kind: "zone",
+      zoneV: [0.6, 0.8],
+      zoneE: [0.45, 0.65],
+      bpmCenter: 110,
       vibe: "Refresh",
     });
   }
 
-  // ④ 季節（夏は晴れ・曇りのみ有効、冬は雪/豪雨のみ有効）
+  // ④ 季節（夏は晴れ・曇りのみ有効）
   if (season === "summer" && weather === "clear") {
     validFactors.push({
       priority: 4,
       category: "季節",
       label: "夏(晴天)",
+      kind: "shift",
       shiftV: 0.05,
       shiftE: 0.05,
     });
-  } else if (season === "winter" && weather === "heavy") {
-    validFactors.push({
-      priority: 4,
-      category: "季節",
-      label: "冬(雪)",
-      shiftV: -0.05,
-      shiftE: -0.05,
-    });
   } else {
-    const seasonReason =
-      season === "normal"
-        ? "春・秋は補正なし"
-        : season === "summer"
-        ? "夏は晴れ/曇り時のみ有効"
-        : "冬は雪/豪雨時のみ有効";
     gatedLogs.push({
       priority: 4,
       category: "季節",
-      label:
-        season === "normal" ? "春・秋" : season === "summer" ? "夏" : "冬",
+      label: season === "summer" ? "夏" : "春・秋・冬",
       status: "gated",
-      reason: seasonReason,
-      shiftV: 0,
-      shiftE: 0,
+      reason:
+        season === "summer" ? "夏は晴れ/曇り時のみ有効" : "補正なし（雪は天気で判定）",
+      detail: "-",
     });
   }
 
-  // 優先順位でソートして上位2つだけを採用
+  // 優先順位でソートして上位2枠のみ採用
   const sortedValid = [...validFactors].sort((a, b) => a.priority - b.priority);
   const appliedFactors = sortedValid.slice(0, 2);
   const droppedFactors = sortedValid.slice(2);
+
+  const formatFactorDetail = (f: ContextFactor) => {
+    if (f.forceHighway) return "BPM110固定 / V・E毎曲±0.10揺らぎ";
+    if (f.kind === "zone" && f.zoneV && f.zoneE) {
+      return `目標帯 V:${f.zoneV[0].toFixed(2)}~${f.zoneV[1].toFixed(
+        2
+      )} / E:${f.zoneE[0].toFixed(2)}~${f.zoneE[1].toFixed(2)}`;
+    }
+    return `シフト V:${fmtSigned(f.shiftV ?? 0)} / E:${fmtSigned(f.shiftE ?? 0)}`;
+  };
 
   const gateLogs: GateLogItem[] = [
     ...appliedFactors.map((f) => ({
@@ -583,9 +587,8 @@ function computeTargetsAndRanked(params: {
       category: f.category,
       label: f.label,
       status: "adopted" as const,
-      reason: "上位2つに採用",
-      shiftV: f.shiftV,
-      shiftE: f.shiftE,
+      reason: "上位2枠に採用",
+      detail: formatFactorDetail(f),
     })),
     ...droppedFactors.map((f) => ({
       priority: f.priority,
@@ -593,28 +596,60 @@ function computeTargetsAndRanked(params: {
       label: f.label,
       status: "dropped" as const,
       reason: "優先順位3位以下のため除外",
-      shiftV: f.shiftV,
-      shiftE: f.shiftE,
+      detail: formatFactorDetail(f),
     })),
     ...gatedLogs,
   ].sort((a, b) => a.priority - b.priority);
 
-  let shiftV = 0.0;
-  let shiftE = 0.0;
-  let hasForceHighwayBpm = false;
-
+  // シフト系とロケーション（目標帯）を分離して出発点を算出
+  let otherShiftV = 0.0;
+  let otherShiftE = 0.0;
+  let locationZone: ContextFactor | null = null;
+  let startBpmCenter = baseBpmCenter;
   let bpmOverridden = false;
+  let hasForceHighway = false;
+  let locationVibe: string | null = null;
+
   for (const f of appliedFactors) {
-    shiftV += f.shiftV;
-    shiftE += f.shiftE;
-    if (f.bpmRange && !bpmOverridden) {
-      startBpmMin = f.bpmRange[0];
-      startBpmMax = f.bpmRange[1];
+    if (f.kind === "zone") {
+      locationZone = f;
+    } else {
+      otherShiftV += f.shiftV ?? 0;
+      otherShiftE += f.shiftE ?? 0;
+    }
+    if (f.bpmCenter !== undefined && !bpmOverridden) {
+      startBpmCenter = f.bpmCenter;
       bpmOverridden = true;
     }
-    if (f.forceBpm) hasForceHighwayBpm = true;
-    if (f.vibe) contextVibes.push(f.vibe);
-    if (f.instRule) contextInstRules.push(f.instRule);
+    if (f.forceHighway) hasForceHighway = true;
+    if (f.vibe) locationVibe = f.vibe;
+  }
+
+  let preClampStartV = baseV + otherShiftV;
+  let preClampStartE = baseE + otherShiftE;
+  let locationZoneNote = "";
+
+  // ロケーション実質目標帯ロジック
+  if (locationZone && locationZone.zoneV && locationZone.zoneE) {
+    const effVMin = locationZone.zoneV[0] + otherShiftV;
+    const effVMax = locationZone.zoneV[1] + otherShiftV;
+    const effVCenter = (effVMin + effVMax) / 2;
+
+    const effEMin = locationZone.zoneE[0] + otherShiftE;
+    const effEMax = locationZone.zoneE[1] + otherShiftE;
+    const effECenter = (effEMin + effEMax) / 2;
+
+    const vInZone = preClampStartV >= effVMin && preClampStartV <= effVMax;
+    const eInZone = preClampStartE >= effEMin && preClampStartE <= effEMax;
+
+    if (!vInZone) preClampStartV = effVCenter;
+    if (!eInZone) preClampStartE = effECenter;
+
+    locationZoneNote = `${locationZone.label}実質目標帯 V[${effVMin.toFixed(
+      2
+    )}~${effVMax.toFixed(2)}] E[${effEMin.toFixed(2)}~${effEMax.toFixed(
+      2
+    )}] → ${vInZone ? "V維持" : "V中心移動"} / ${eInZone ? "E維持" : "E中心移動"}`;
   }
 
   const appliedShiftLabel =
@@ -622,8 +657,9 @@ function computeTargetsAndRanked(params: {
       ? appliedFactors.map((f) => f.label).join(" + ")
       : "なし（時間帯ベースのみ）";
 
-  const startV = clamp(baseV + shiftV, 0.0, 1.0);
-  const startE = clamp(baseE + shiftE, 0.0, 1.0);
+  // 初期出発点 Clamp：0.20〜0.90（v19準拠）
+  const startV = clamp(preClampStartV, 0.2, 0.9);
+  const startE = clamp(preClampStartE, 0.2, 0.9);
 
   // ---------------------------------------------------
   // Step 1：到達点（Mood）＆ 許容境界（Who）
@@ -633,110 +669,102 @@ function computeTargetsAndRanked(params: {
 
   const rawGoalV = mood === "auto" ? startV : moodRule.v ?? startV;
   const rawGoalE = mood === "auto" ? startE : moodRule.e ?? startE;
-  const goalBpmMin = mood === "auto" ? startBpmMin : moodRule.bpm ?? startBpmMin;
-  const goalBpmMax = mood === "auto" ? startBpmMax : moodRule.bpm ?? startBpmMax;
+  const rawGoalBpm = mood === "auto" ? startBpmCenter : moodRule.bpm ?? startBpmCenter;
 
   const goalV = clamp(rawGoalV, whoRule.vRange[0], whoRule.vRange[1]);
   const goalE = clamp(rawGoalE, whoRule.eRange[0], whoRule.eRange[1]);
-  const isClipped = goalV !== rawGoalV || goalE !== rawGoalE;
+  const goalBpm = clamp(
+    rawGoalBpm,
+    whoRule.bpmClipRange[0],
+    whoRule.bpmClipRange[1]
+  );
+  const isClipped =
+    goalV !== rawGoalV || goalE !== rawGoalE || goalBpm !== rawGoalBpm;
 
   // ---------------------------------------------------
-  // Step 4：ISO動的再計算（3曲線形補間）＆ Whoクリッピング
+  // Step 4：ISO動的再計算（V/E/BPM すべて k/3 線形補間）＆ Whoクリッピング
   // ---------------------------------------------------
   const ratio = Math.min(1.0, isoStep / ISO_STEPS);
-  const preClipTargetV = startV + (rawGoalV - startV) * ratio;
-  const preClipTargetE = startE + (rawGoalE - startE) * ratio;
+  const interpV = startV + (goalV - startV) * ratio;
+  const interpE = startE + (goalE - startE) * ratio;
+  const interpBpm = startBpmCenter + (goalBpm - startBpmCenter) * ratio;
+
+  // 高速道路時は毎曲ランダム揺らぎ（±0.10）を加算 → 0.00〜1.00 Clamp → Whoクリップ
+  const preClipTargetV = hasForceHighway
+    ? clamp(interpV + highwayJitter.v, 0.0, 1.0)
+    : interpV;
+  const preClipTargetE = hasForceHighway
+    ? clamp(interpE + highwayJitter.e, 0.0, 1.0)
+    : interpE;
 
   let targetV = clamp(preClipTargetV, whoRule.vRange[0], whoRule.vRange[1]);
   let targetE = clamp(preClipTargetE, whoRule.eRange[0], whoRule.eRange[1]);
-  let targetBpmMin = clamp(
-    startBpmMin + (goalBpmMin - startBpmMin) * ratio,
-    whoRule.bpmRange[0],
-    whoRule.bpmRange[1]
+
+  // BPM：通常は中心値 ±15、高速道路は 110 ±10（100〜120）強制固定
+  let bpmTolerance = hasForceHighway ? 10 : 15;
+  let targetBpmCenter = clamp(
+    hasForceHighway ? 110 : interpBpm,
+    whoRule.bpmClipRange[0],
+    whoRule.bpmClipRange[1]
   );
-  let targetBpmMax = clamp(
-    startBpmMax + (goalBpmMax - startBpmMax) * ratio,
-    whoRule.bpmRange[0],
-    whoRule.bpmRange[1]
-  );
-  if (targetBpmMin > targetBpmMax) {
-    const mid = (targetBpmMin + targetBpmMax) / 2;
-    targetBpmMin = mid;
-    targetBpmMax = mid;
-  }
+  let targetBpmMin = targetBpmCenter - bpmTolerance;
+  let targetBpmMax = targetBpmCenter + bpmTolerance;
 
-  if (hasForceHighwayBpm) {
-    targetBpmMin = 100;
-    targetBpmMax = 120;
-  }
-
-  let targetVibes: string[] = [];
-  if (moodRule.vibe) targetVibes.push(moodRule.vibe);
-  contextVibes.forEach((v) => {
-    if (!targetVibes.includes(v)) targetVibes.push(v);
-  });
-
-  let checkInstBonus = (inst: number): boolean => {
-    if (moodRule.instRule && moodRule.instRule(inst)) return true;
-    return contextInstRules.some((fn) => fn(inst));
-  };
+  // Vibe単一上書きルール（優先順位：Step.0 急ブレーキ > Step.3 ロケーション > Step.1 Mood）
+  let targetVibe: string | null = locationVibe ?? moodRule.vibe ?? null;
 
   // ---------------------------------------------------
-  // Step 0：最優先・緊急イベント処理（急ブレーキ・眠気検知）
+  // Step 0：最優先・緊急イベント処理（ハードフィルター抽出）
   // ---------------------------------------------------
   let filterStatusNote = "";
   let filteredPool: Track[] = [];
+  let isEmergencyHardFilter = false;
 
   if (emergency === "drowsy") {
+    isEmergencyHardFilter = true;
     targetV = startV;
     targetE = 0.9;
+    targetBpmCenter = 140;
     targetBpmMin = 120;
     targetBpmMax = 220;
-    targetVibes = [];
-    checkInstBonus = (i) => i < 0.3;
+    targetVibe = null;
 
-    const strict = tracks.filter(
-      (t) => t.energy > 0.8 && t.bpm > 120 && t.instrumentalness < 0.3
-    );
-    const relaxed = tracks.filter((t) => t.energy > 0.8 && t.bpm > 120);
+    const strict = tracks.filter((t) => t.energy > 0.8 && t.bpm > 120);
     if (strict.length > 0) {
       filteredPool = strict;
-      filterStatusNote = `緊急制限適用 (厳格一致: ${strict.length}曲)`;
-    } else if (relaxed.length > 0) {
-      filteredPool = relaxed;
-      filterStatusNote = `緊急制限・Inst緩和適用 (${relaxed.length}曲)`;
+      filterStatusNote = `Step.0 ハード抽出一致: ${strict.length}曲`;
     } else {
       filteredPool = tracks;
-      filterStatusNote = "0曲回避フォールバック（全曲から最近傍選出）";
+      filterStatusNote = "0曲回避フォールバック（最寄り曲から選出）";
     }
   } else if (emergency === "brake") {
-    targetV = 0.75;
-    targetE = 0.2;
+    isEmergencyHardFilter = true;
+    targetV = 0.7;
+    targetE = 0.25;
+    targetBpmCenter = 70;
     targetBpmMin = 50;
-    targetBpmMax = 80;
-    targetVibes = ["Chill"];
-    checkInstBonus = (i) => i > 0.5;
+    targetBpmMax = 85;
+    targetVibe = "Chill";
 
     const strict = tracks.filter(
       (t) =>
-        t.valence > 0.6 &&
-        t.energy < 0.3 &&
-        t.bpm < 80 &&
-        t.instrumentalness > 0.5 &&
+        t.valence > 0.55 &&
+        t.energy < 0.35 &&
+        t.bpm < 85 &&
         t.vibe.toLowerCase() === "chill"
     );
     const relaxed = tracks.filter(
-      (t) => t.valence > 0.6 && t.energy < 0.3 && t.bpm < 80
+      (t) => t.valence > 0.55 && t.energy < 0.35 && t.bpm < 85
     );
     if (strict.length > 0) {
       filteredPool = strict;
-      filterStatusNote = `緊急制限適用 (厳格一致: ${strict.length}曲)`;
+      filterStatusNote = `Step.0 ハード抽出一致: ${strict.length}曲`;
     } else if (relaxed.length > 0) {
       filteredPool = relaxed;
-      filterStatusNote = `緊急制限・Vibe/Inst緩和適用 (${relaxed.length}曲)`;
+      filterStatusNote = `Step.0 緩和抽出 (Vibe除外): ${relaxed.length}曲`;
     } else {
       filteredPool = tracks;
-      filterStatusNote = "0曲回避フォールバック（全曲から最近傍選出）";
+      filterStatusNote = "0曲回避フォールバック（最寄り曲から選出）";
     }
   } else {
     const whoFiltered = tracks.filter((t) => {
@@ -744,13 +772,8 @@ function computeTargetsAndRanked(params: {
         t.valence >= whoRule.vRange[0] && t.valence <= whoRule.vRange[1];
       const inE =
         t.energy >= whoRule.eRange[0] && t.energy <= whoRule.eRange[1];
-      const inBpm =
-        t.bpm >= whoRule.bpmRange[0] && t.bpm <= whoRule.bpmRange[1];
-      const inInst =
-        whoRule.maxInst !== undefined
-          ? t.instrumentalness < whoRule.maxInst
-          : true;
-      return inV && inE && inBpm && inInst;
+      const inBpm = whoRule.bpmFilter(t.bpm);
+      return inV && inE && inBpm;
     });
     if (whoFiltered.length > 0) {
       filteredPool = whoFiltered;
@@ -762,7 +785,8 @@ function computeTargetsAndRanked(params: {
   }
 
   // ---------------------------------------------------
-  // 総合スコア計算式（最新設計図準拠：9.3点満点 / Inst重み 0.3）
+  // 総合スコア計算式（v19準拠：4軸・8点満点）
+  // (Sv×3.0) + (Se×3.0) + (Sbpm×1.5) + (Svibe×0.5)
   // ---------------------------------------------------
   const scoreTrack = (t: Track) => {
     const sv = (1.0 - Math.abs(targetV - t.valence)) * 3.0;
@@ -771,58 +795,75 @@ function computeTargetsAndRanked(params: {
     let bpmDiff = 0.0;
     if (t.bpm < targetBpmMin) bpmDiff = targetBpmMin - t.bpm;
     else if (t.bpm > targetBpmMax) bpmDiff = t.bpm - targetBpmMax;
-    const sbpm = Math.max(0.0, 1.0 - bpmDiff / 60.0) * 2.0;
+    const sbpm = Math.max(0.0, 1.0 - bpmDiff / 60.0) * 1.5;
 
-    const svibe = targetVibes.some(
-      (v) => v.toLowerCase() === t.vibe.toLowerCase()
-    )
-      ? 1.0
-      : 0.0;
-    const sinst = checkInstBonus(t.instrumentalness) ? 0.3 : 0.0;
+    const svibe =
+      targetVibe && targetVibe.toLowerCase() === t.vibe.toLowerCase()
+        ? 0.5
+        : 0.0;
 
-    const total = sv + se + sbpm + svibe + sinst;
+    const total = sv + se + sbpm + svibe;
     return {
       track: t,
       total,
-      breakdown: { sv, se, sbpm, svibe, sinst },
+      breakdown: { sv, se, sbpm, svibe },
     };
   };
 
   const unplayedPool = filteredPool.filter((t) => !excludeIds.includes(t.id));
   const pool = unplayedPool.length > 0 ? unplayedPool : filteredPool;
 
-  const ranked = pool
-    .map(scoreTrack)
-    .sort((a, b) => b.total - a.total)
-    .slice(0, 5);
+  // Step.0 ハード抽出一致時は通常スコア計算を行わず候補プールからランダム選出用リストを返す
+  const ranked = isEmergencyHardFilter && filteredPool.length !== tracks.length
+    ? pool.map(scoreTrack).slice(0, 5)
+    : pool
+        .map(scoreTrack)
+        .sort((a, b) => b.total - a.total)
+        .slice(0, 5);
 
   return {
     baseV,
     baseE,
-    baseBpmRange,
-    shiftV,
-    shiftE,
+    baseBpmCenter,
+    otherShiftV,
+    otherShiftE,
+    locationZoneNote,
     gateLogs,
     startV,
     startE,
-    startBpmMin,
-    startBpmMax,
+    startBpmCenter,
     rawGoalV,
     rawGoalE,
     goalV,
     goalE,
+    goalBpm,
     ratio,
+    interpV,
+    interpE,
     preClipTargetV,
     preClipTargetE,
-    hasForceHighwayBpm,
+    hasForceHighway,
+    highwayJitter,
+    bpmTolerance,
     targetV,
     targetE,
+    targetBpmCenter,
     targetBpmMin,
     targetBpmMax,
-    targetVibeLabel: targetVibes.length > 0 ? targetVibes.join(" / ") : "指定なし",
+    targetVibeLabel: targetVibe ?? "指定なし",
+    vibeSourceNote:
+      emergency === "brake"
+        ? "Step.0 急ブレーキ強制"
+        : locationVibe
+        ? "ロケーション優先上書き"
+        : moodRule.vibe
+        ? "Mood設定"
+        : "指定なし",
     appliedShiftLabel,
     isClipped,
+    isEmergencyHardFilter,
     filterStatusNote,
+    hardFilterPool: pool,
     ranked,
     scoreTrack,
   };
@@ -853,6 +894,12 @@ export default function Home() {
   const [location, setLocation] = useState<LocationKey>("normal");
   const [drive, setDrive] = useState<DriveKey>("normal");
 
+  // 高速道路時の1曲ごとのランダム揺らぎ（±0.10）
+  const [highwayJitter, setHighwayJitter] = useState<{ v: number; e: number }>({
+    v: 0.1,
+    e: 0.1,
+  });
+
   // 音声再生管理（.wav用）
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isIntroPlaying, setIsIntroPlaying] = useState<boolean>(false);
@@ -873,8 +920,9 @@ export default function Home() {
   const [elapsedSec, setElapsedSec] = useState<number>(0);
   const [timerRunning, setTimerRunning] = useState<boolean>(false);
 
-  // 評価・ログ
+  // 評価・既知/未知・ログ
   const [rating, setRating] = useState<number | null>(null);
+  const [familiarity, setFamiliarity] = useState<FamiliarityKey | null>(null);
   const [memo, setMemo] = useState<string>("");
   const [finalRating, setFinalRating] = useState<number | null>(null);
   const [finalMemo, setFinalMemo] = useState<string>("");
@@ -925,7 +973,6 @@ export default function Home() {
           const v = parseFloat(cols[3]);
           const e = parseFloat(cols[4]);
           const bpm = parseFloat(cols[5]);
-          const inst = parseFloat(cols[6]);
           if (isNaN(v) || isNaN(e) || isNaN(bpm)) continue;
           parsed.push({
             id: `${i}-${cols[1]}`,
@@ -935,7 +982,6 @@ export default function Home() {
             valence: v,
             energy: e,
             bpm,
-            instrumentalness: isNaN(inst) ? 0 : inst,
             vibe: cols[7] || "",
             spotifyId: extractSpotifyId(cols),
           });
@@ -991,6 +1037,7 @@ export default function Home() {
         drive,
         emergency: activeEmergency,
         isoStep,
+        highwayJitter,
         excludeIds: playedIds,
       }),
     [
@@ -1004,6 +1051,7 @@ export default function Home() {
       drive,
       activeEmergency,
       isoStep,
+      highwayJitter,
       playedIds,
     ]
   );
@@ -1018,7 +1066,8 @@ export default function Home() {
   const pickNextRandomTrack = (
     nextStep: number,
     nextEmergency: EmergencyKey,
-    currentPlayedIds: string[]
+    currentPlayedIds: string[],
+    nextJitter: { v: number; e: number }
   ) => {
     const res = computeTargetsAndRanked({
       tracks,
@@ -1031,8 +1080,14 @@ export default function Home() {
       drive,
       emergency: nextEmergency,
       isoStep: nextStep,
+      highwayJitter: nextJitter,
       excludeIds: currentPlayedIds,
     });
+    // Step.0 緊急割り込み（ハード抽出成功時）は抽出プール全体からランダム選出
+    if (res.isEmergencyHardFilter && res.hardFilterPool.length > 0) {
+      const randomIdx = Math.floor(Math.random() * res.hardFilterPool.length);
+      return res.hardFilterPool[randomIdx];
+    }
     if (res.ranked.length === 0) return null;
     const randomIdx = Math.floor(Math.random() * res.ranked.length);
     return res.ranked[randomIdx].track;
@@ -1065,7 +1120,18 @@ export default function Home() {
     });
   };
 
+  // Step.0 カテゴリ内優先順位：眠気(1) > 急ブレーキ(2) > 疲労(3)
   const triggerEmergency = (type: "brake" | "drowsy" | "fatigue") => {
+    // すでに最優先の「眠気」が予約中の場合、低優先度による上書き・音声重複を抑止
+    if (pendingEmergency === "drowsy" && type !== "drowsy") {
+      setFeedbackStatus({
+        type: "error",
+        message:
+          "※最優先の「眠気・注意散漫」が予約中のため、低優先度の割り込みは抑止されました。",
+      });
+      return;
+    }
+
     const speechMap = {
       brake:
         "急ブレーキを検知しました。安全運転のため、次の曲は落ち着いた楽曲に切り替えます。",
@@ -1136,7 +1202,9 @@ export default function Home() {
           scenario_id: entry.scenario_id,
           rating: entry.rating,
           feedback: entry.rating !== null ? (entry.rating >= 4 ? 1 : 0) : null,
-          memo: entry.memo || null,
+          memo: entry.track_familiarity
+            ? `[${entry.track_familiarity === "known" ? "既知" : "未知"}] ${entry.memo}`.trim()
+            : entry.memo || null,
           who: entry.who,
           mood: entry.mood,
           time_of_day: entry.time_of_day,
@@ -1180,7 +1248,7 @@ export default function Home() {
 
   const recordAndAdvance = async (eventType: "EVAL" | "SKIP") => {
     if (!activeItem || saving || isTracksComplete) return;
-    if (eventType === "EVAL" && rating === null) return;
+    if (eventType === "EVAL" && (rating === null || familiarity === null)) return;
 
     setSaving(true);
     setFeedbackStatus(null);
@@ -1192,6 +1260,7 @@ export default function Home() {
       scenario_id: scenarioId,
       event_type: eventType,
       rating: eventType === "EVAL" ? rating : null,
+      track_familiarity: familiarity ?? "",
       memo: memo.trim(),
       who,
       mood,
@@ -1204,6 +1273,7 @@ export default function Home() {
       iso_step: isoStep,
       target_valence: Number(calculation.targetV.toFixed(3)),
       target_energy: Number(calculation.targetE.toFixed(3)),
+      target_bpm_center: Math.round(calculation.targetBpmCenter),
       target_bpm_min: Math.round(calculation.targetBpmMin),
       target_bpm_max: Math.round(calculation.targetBpmMax),
       target_vibe: calculation.targetVibeLabel,
@@ -1221,10 +1291,22 @@ export default function Home() {
     const dbWarning = await postToSupabase(entry);
 
     setRating(null);
+    setFamiliarity(null);
     setMemo("");
 
+    const famLabel =
+      entry.track_familiarity === "known"
+        ? "既知"
+        : entry.track_familiarity === "unknown"
+        ? "未知"
+        : "";
     const actionText =
-      eventType === "EVAL" ? `評価「${entry.rating}」` : "スキップ";
+      eventType === "EVAL"
+        ? `評価「${entry.rating}・${famLabel}」`
+        : "スキップ";
+
+    const nextJitter = rollJitter();
+    setHighwayJitter(nextJitter);
 
     if (eventType === "EVAL") {
       const isEmergencyTrack = activeEmergency !== "none";
@@ -1239,7 +1321,8 @@ export default function Home() {
         const nextTrack = pickNextRandomTrack(
           resumeStep,
           nextEmergency,
-          playedIds
+          playedIds,
+          nextJitter
         );
         if (nextTrack) {
           setPlayedIds((prev) =>
@@ -1271,7 +1354,12 @@ export default function Home() {
       }
 
       const nextStep = Math.min(ISO_STEPS, nextRatedCount + 1);
-      const nextTrack = pickNextRandomTrack(nextStep, "none", playedIds);
+      const nextTrack = pickNextRandomTrack(
+        nextStep,
+        "none",
+        playedIds,
+        nextJitter
+      );
       if (nextTrack) {
         setPlayedIds((prev) =>
           prev.includes(nextTrack.id) ? prev : [...prev, nextTrack.id]
@@ -1308,7 +1396,12 @@ export default function Home() {
       statusMsg = `スキップを記録 → ISO Step ${isoStep} の別曲を選出しました`;
     }
 
-    const nextTrack = pickNextRandomTrack(isoStep, nextEmergency, playedIds);
+    const nextTrack = pickNextRandomTrack(
+      isoStep,
+      nextEmergency,
+      playedIds,
+      nextJitter
+    );
     if (nextTrack) {
       setPlayedIds((prev) =>
         prev.includes(nextTrack.id) ? prev : [...prev, nextTrack.id]
@@ -1336,6 +1429,7 @@ export default function Home() {
       scenario_id: scenarioId,
       event_type: "FINAL_EVAL",
       rating: finalRating,
+      track_familiarity: "",
       memo: finalMemo.trim(),
       who,
       mood,
@@ -1348,6 +1442,7 @@ export default function Home() {
       iso_step: ISO_STEPS,
       target_valence: Number(calculation.goalV.toFixed(3)),
       target_energy: Number(calculation.goalE.toFixed(3)),
+      target_bpm_center: Math.round(calculation.targetBpmCenter),
       target_bpm_min: Math.round(calculation.targetBpmMin),
       target_bpm_max: Math.round(calculation.targetBpmMax),
       target_vibe: calculation.targetVibeLabel,
@@ -1402,7 +1497,10 @@ export default function Home() {
 
   const startExperiment = () => {
     stopCurrentAudio();
-    const firstTrack = pickNextRandomTrack(1, "none", playedIds);
+    const firstJitter = rollJitter();
+    setHighwayJitter(firstJitter);
+
+    const firstTrack = pickNextRandomTrack(1, "none", playedIds, firstJitter);
     if (!firstTrack) return;
 
     setPlayedIds((prev) =>
@@ -1416,6 +1514,7 @@ export default function Home() {
     setPendingEmergency("none");
     setAlertMessage(null);
     setRating(null);
+    setFamiliarity(null);
     setMemo("");
     setFinalRating(null);
     setFinalMemo("");
@@ -1433,12 +1532,11 @@ export default function Home() {
     [tracks]
   );
 
-  const targetBpmDisplay =
-    Math.round(calculation.targetBpmMin) === Math.round(calculation.targetBpmMax)
-      ? `${Math.round(calculation.targetBpmMin)}`
-      : `${Math.round(calculation.targetBpmMin)}~${Math.round(
-          calculation.targetBpmMax
-        )}`;
+  const targetBpmDisplay = `${Math.round(
+    calculation.targetBpmCenter
+  )} (±${calculation.bpmTolerance}: ${Math.round(
+    calculation.targetBpmMin
+  )}~${Math.round(calculation.targetBpmMax)})`;
 
   const willCompleteTracksAfterThisEval =
     pendingEmergency === "none" &&
@@ -1453,7 +1551,7 @@ export default function Home() {
         <header className="flex flex-wrap items-center justify-between border-b border-slate-800 pb-4 gap-3">
           <div>
             <h1 className="text-xl md:text-2xl font-bold text-white">
-              状況適応型車載BGMシステム 評価実験サイト
+              状況適応型車載BGMシステム 評価実験サイト（v19）
             </h1>
             <p className="text-xs text-slate-400 mt-1">
               {loading
@@ -1749,16 +1847,23 @@ export default function Home() {
                       V:{calculation.startV.toFixed(2)} E:
                       {calculation.startE.toFixed(2)}
                     </div>
+                    <div className="text-[10px] text-slate-500">
+                      BPM:{Math.round(calculation.startBpmCenter)}
+                    </div>
                   </div>
                   <div className="bg-amber-500/10 p-2 rounded-xl border border-amber-500/40">
                     <div className="text-[10px] text-amber-300">
                       {activeEmergency !== "none"
-                        ? "ターゲット (割り込み制限)"
+                        ? "ターゲット (ハード抽出)"
                         : `ターゲット (ISO ${isoStep}/${ISO_STEPS})`}
                     </div>
                     <div className="font-bold text-white">
                       V:{calculation.targetV.toFixed(2)} E:
-                      {calculation.targetE.toFixed(2)} BPM:{targetBpmDisplay}
+                      {calculation.targetE.toFixed(2)}
+                    </div>
+                    <div className="text-[10px] text-amber-200">
+                      BPM:{Math.round(calculation.targetBpmCenter)} (±
+                      {calculation.bpmTolerance})
                     </div>
                   </div>
                   <div className="bg-slate-950 p-2 rounded-xl border border-slate-800">
@@ -1769,11 +1874,14 @@ export default function Home() {
                       V:{calculation.goalV.toFixed(2)} E:
                       {calculation.goalE.toFixed(2)}
                     </div>
+                    <div className="text-[10px] text-slate-500">
+                      BPM:{Math.round(calculation.goalBpm)}
+                    </div>
                   </div>
                 </div>
 
                 <div className="text-[11px] text-slate-400 bg-slate-950/70 border border-slate-800/80 rounded-lg px-3 py-1.5 flex items-center justify-between gap-2">
-                  <span>Step 3 採用シフト（上位2つ）:</span>
+                  <span>Step 3 採用枠（上位2枠）:</span>
                   <span className="text-sky-300 font-semibold">
                     {calculation.appliedShiftLabel}
                   </span>
@@ -1791,8 +1899,13 @@ export default function Home() {
                           {activeEmergency !== "none"
                             ? "🚨 割り込み対応・カウント外"
                             : `ISO Step ${isoStep}`}
-                          {" / "}スコア: {activeItem.total.toFixed(2)} /{" "}
-                          {MAX_SCORE.toFixed(2)}）
+                          {" / "}
+                          {activeEmergency !== "none"
+                            ? "ハードフィルター抽出"
+                            : `スコア: ${activeItem.total.toFixed(
+                                2
+                              )} / ${MAX_SCORE.toFixed(2)}`}
+                          ）
                         </div>
                         <h2 className="text-xl font-bold text-white mt-0.5">
                           {activeItem.track.title}
@@ -1829,13 +1942,14 @@ export default function Home() {
                       </div>
                     )}
 
-                    {/* 5段階評価 ＋ 自由記述メモ ／ 3曲完了後はセット最終評価 */}
+                    {/* 5段階評価 ＋ 既知/未知 2択 ＋ 自由記述メモ ／ 3曲完了後はセット最終評価 */}
                     <div className="pt-3 border-t border-slate-800 space-y-3">
                       {!isTracksComplete ? (
                         <>
+                          {/* ① 5段階適合度評価 */}
                           <div className="flex items-center justify-between">
                             <span className="text-xs text-slate-300 font-semibold">
-                              この曲の評価（状況・空気感に合っていたか：1〜5）
+                              ① この曲の評価（状況・空気感に合っていたか：1〜5）
                             </span>
                             {rating !== null && (
                               <span className="text-xs text-cyan-400 font-bold">
@@ -1860,6 +1974,44 @@ export default function Home() {
                             ))}
                           </div>
 
+                          {/* ② 既知／未知（知名度バイアス検証用） */}
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs text-slate-300 font-semibold">
+                                ② この曲を知っていましたか？（必須）
+                              </span>
+                              {familiarity !== null && (
+                                <span className="text-xs text-amber-300 font-bold">
+                                  {familiarity === "known"
+                                    ? "既知（知っている）"
+                                    : "未知（知らない）"}
+                                </span>
+                              )}
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                              <button
+                                onClick={() => setFamiliarity("known")}
+                                className={`py-2.5 rounded-xl text-xs font-bold border transition ${
+                                  familiarity === "known"
+                                    ? "bg-amber-500 border-white text-slate-950"
+                                    : "bg-slate-950 border-slate-700 text-slate-300 hover:border-amber-400"
+                                }`}
+                              >
+                                🎵 既知（知っている曲）
+                              </button>
+                              <button
+                                onClick={() => setFamiliarity("unknown")}
+                                className={`py-2.5 rounded-xl text-xs font-bold border transition ${
+                                  familiarity === "unknown"
+                                    ? "bg-indigo-500 border-white text-white"
+                                    : "bg-slate-950 border-slate-700 text-slate-300 hover:border-indigo-400"
+                                }`}
+                              >
+                                ❓ 未知（知らない曲）
+                              </button>
+                            </div>
+                          </div>
+
                           <input
                             type="text"
                             value={memo}
@@ -1870,12 +2022,16 @@ export default function Home() {
 
                           <div className="grid grid-cols-3 gap-2">
                             <button
-                              disabled={saving || rating === null}
+                              disabled={
+                                saving || rating === null || familiarity === null
+                              }
                               onClick={() => recordAndAdvance("EVAL")}
                               className="col-span-2 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-bold text-sm transition"
                             >
                               {saving
                                 ? "記録中..."
+                                : rating === null || familiarity === null
+                                ? "評価(1~5)と既知/未知を選択してください"
                                 : pendingEmergency !== "none"
                                 ? "評価を記録して割り込み対応曲へ ➔"
                                 : willCompleteTracksAfterThisEval
@@ -1968,20 +2124,20 @@ export default function Home() {
               <section className="lg:col-span-5 space-y-4">
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                   <h3 className="text-xs font-bold text-rose-400 uppercase tracking-wider">
-                    拡張A：緊急割り込み（急ブレーキ/眠気＝次曲のみ強制 / 疲労＝音声のみ）
+                    拡張A：緊急割り込み（優先度：①眠気 ＞ ②急ブレーキ ＞ ③疲労）
                   </h3>
                   <div className="grid grid-cols-3 gap-2 text-xs">
+                    <button
+                      onClick={() => triggerEmergency("drowsy")}
+                      className="py-2 rounded-lg bg-rose-950 hover:bg-rose-900 border border-rose-600 text-rose-200 font-bold"
+                    >
+                      ⚠️ 眠気(1位)
+                    </button>
                     <button
                       onClick={() => triggerEmergency("brake")}
                       className="py-2 rounded-lg bg-amber-950 hover:bg-amber-900 border border-amber-600 text-amber-200 font-bold"
                     >
                       🛑 急ブレーキ
-                    </button>
-                    <button
-                      onClick={() => triggerEmergency("drowsy")}
-                      className="py-2 rounded-lg bg-rose-950 hover:bg-rose-900 border border-rose-600 text-rose-200 font-bold"
-                    >
-                      ⚠️ 眠気検知
                     </button>
                     <button
                       onClick={() => triggerEmergency("fatigue")}
@@ -2005,7 +2161,7 @@ export default function Home() {
 
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                   <h3 className="text-xs font-bold text-emerald-400 uppercase tracking-wider">
-                    拡張B：環境コンディション変更（有効ゲート＆上位2つ適用）
+                    拡張B：環境コンディション変更（有効ゲート＆上位2枠適用）
                   </h3>
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <select
@@ -2026,16 +2182,16 @@ export default function Home() {
                     >
                       <option value="clear">☀️ 晴れ・曇り (標準)</option>
                       <option value="rain">🌧️ 雨</option>
-                      <option value="heavy">⛈️ 雪・豪雨</option>
+                      <option value="snow">🌨️ 雪</option>
+                      <option value="heavy">⛈️ 吹雪・豪雨</option>
                     </select>
                     <select
                       value={season}
                       onChange={(e) => setSeason(e.target.value as SeasonKey)}
                       className="bg-slate-950 border border-slate-700 rounded-lg p-2"
                     >
-                      <option value="normal">🍃 春・秋 (無効)</option>
+                      <option value="normal">🍃 春・秋・冬 (補正なし)</option>
                       <option value="summer">🌻 夏 (晴天のみ有効)</option>
-                      <option value="winter">❄️ 冬 (雪のみ有効)</option>
                     </select>
                     <select
                       value={location}
@@ -2046,8 +2202,8 @@ export default function Home() {
                     >
                       <option value="normal">🏙️ 市街地・通常</option>
                       <option value="sea">🏖️ 海辺 (昼晴天のみ)</option>
-                      <option value="mountain">⛰️ 山道 (常時有効)</option>
                       <option value="scenic">🌅 見晴らしのいい道</option>
+                      <option value="mountain">⛰️ 山道 (常時有効)</option>
                     </select>
                     <select
                       value={drive}
@@ -2055,15 +2211,17 @@ export default function Home() {
                       className="col-span-2 bg-slate-950 border border-slate-700 rounded-lg p-2"
                     >
                       <option value="normal">🚗 通常走行</option>
-                      <option value="jam">🚦 渋滞</option>
-                      <option value="highway">🛣️ 高速道路 (BPM 100~120維持)</option>
+                      <option value="jam">🚦 混雑</option>
+                      <option value="highway">
+                        🛣️ 高速道路 (BPM110±10固定 / ±0.10揺らぎ)
+                      </option>
                     </select>
                   </div>
                 </div>
 
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
                   <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                    次曲候補のスコア上位 TOP 5（{calculation.filterStatusNote}）
+                    次曲候補 TOP 5（{calculation.filterStatusNote}）
                   </h3>
                   <div className="divide-y divide-slate-800">
                     {calculation.ranked.map((item, idx) => (
@@ -2091,7 +2249,9 @@ export default function Home() {
                         </div>
                         <div className="text-right font-mono shrink-0">
                           <div className="text-emerald-400 font-bold">
-                            {item.total.toFixed(2)}pt
+                            {activeEmergency !== "none"
+                              ? "抽出済"
+                              : `${item.total.toFixed(2)}pt`}
                           </div>
                         </div>
                       </button>
@@ -2132,86 +2292,84 @@ export default function Home() {
                       </span>
                     </div>
 
-                    {/* タブ1：9.3点満点スコアリング計算式 */}
+                    {/* タブ1：4軸・8点満点スコアリング計算式 */}
                     {calcTab === "score" ? (
                       <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-[11px] space-y-1.5 text-slate-300">
-                        <div className="flex justify-between gap-2">
-                          <span className="text-slate-400">
-                            V: (1 - |{calculation.targetV.toFixed(2)} -{" "}
-                            {activeItem.track.valence.toFixed(2)}|) × 3.0
-                          </span>
-                          <span className="text-cyan-300 font-bold shrink-0">
-                            = {activeItem.breakdown.sv.toFixed(2)}
-                          </span>
-                        </div>
+                        {activeEmergency !== "none" ? (
+                          <div className="text-rose-300 font-bold py-1">
+                            ※Step 0 緊急割り込み中：通常スコア計算を行わず、ハードフィルター（
+                            {EMERGENCY_LABELS[activeEmergency]}
+                            ）からランダム抽出しています。
+                          </div>
+                        ) : (
+                          <>
+                            <div className="flex justify-between gap-2">
+                              <span className="text-slate-400">
+                                V: (1 - |{calculation.targetV.toFixed(2)} -{" "}
+                                {activeItem.track.valence.toFixed(2)}|) × 3.0
+                              </span>
+                              <span className="text-cyan-300 font-bold shrink-0">
+                                = {activeItem.breakdown.sv.toFixed(2)}
+                              </span>
+                            </div>
 
-                        <div className="flex justify-between gap-2">
-                          <span className="text-slate-400">
-                            E: (1 - |{calculation.targetE.toFixed(2)} -{" "}
-                            {activeItem.track.energy.toFixed(2)}|) × 3.0
-                          </span>
-                          <span className="text-cyan-300 font-bold shrink-0">
-                            = {activeItem.breakdown.se.toFixed(2)}
-                          </span>
-                        </div>
+                            <div className="flex justify-between gap-2">
+                              <span className="text-slate-400">
+                                E: (1 - |{calculation.targetE.toFixed(2)} -{" "}
+                                {activeItem.track.energy.toFixed(2)}|) × 3.0
+                              </span>
+                              <span className="text-cyan-300 font-bold shrink-0">
+                                = {activeItem.breakdown.se.toFixed(2)}
+                              </span>
+                            </div>
 
-                        <div className="flex justify-between gap-2">
-                          <span className="text-slate-400">
-                            BPM: 曲{Math.round(activeItem.track.bpm)} vs 目標[
-                            {targetBpmDisplay}] (許容60) × 2.0
-                          </span>
-                          <span className="text-amber-300 font-bold shrink-0">
-                            = {activeItem.breakdown.sbpm.toFixed(2)}
-                          </span>
-                        </div>
+                            <div className="flex justify-between gap-2">
+                              <span className="text-slate-400">
+                                BPM: 曲{Math.round(activeItem.track.bpm)} vs{" "}
+                                {targetBpmDisplay} × 1.5
+                              </span>
+                              <span className="text-amber-300 font-bold shrink-0">
+                                = {activeItem.breakdown.sbpm.toFixed(2)}
+                              </span>
+                            </div>
 
-                        <div className="flex justify-between gap-2">
-                          <span className="text-slate-400">
-                            Vibe: [{activeItem.track.vibe || "-"}] vs [
-                            {calculation.targetVibeLabel}] (重み1.0)
-                          </span>
-                          <span className="text-emerald-300 font-bold shrink-0">
-                            = +{activeItem.breakdown.svibe.toFixed(1)}
-                          </span>
-                        </div>
+                            <div className="flex justify-between gap-2">
+                              <span className="text-slate-400">
+                                Vibe: [{activeItem.track.vibe || "-"}] vs [
+                                {calculation.targetVibeLabel}] (
+                                {calculation.vibeSourceNote}・重み0.5)
+                              </span>
+                              <span className="text-emerald-300 font-bold shrink-0">
+                                = +{activeItem.breakdown.svibe.toFixed(1)}
+                              </span>
+                            </div>
 
-                        <div className="flex justify-between gap-2">
-                          <span className="text-slate-400">
-                            Inst: ({activeItem.track.instrumentalness.toFixed(2)})
-                            条件判定 (重み0.3)
-                          </span>
-                          <span className="text-emerald-300 font-bold shrink-0">
-                            = +{activeItem.breakdown.sinst.toFixed(1)}
-                          </span>
-                        </div>
-
-                        <div className="border-t border-slate-800 pt-1.5 mt-1.5 flex justify-between items-center text-xs">
-                          <span className="text-slate-200 font-bold">
-                            合計スコア
-                          </span>
-                          <span className="text-emerald-400 font-extrabold">
-                            {activeItem.total.toFixed(2)} /{" "}
-                            {MAX_SCORE.toFixed(2)} pt
-                          </span>
-                        </div>
+                            <div className="border-t border-slate-800 pt-1.5 mt-1.5 flex justify-between items-center text-xs">
+                              <span className="text-slate-200 font-bold">
+                                合計スコア (4軸)
+                              </span>
+                              <span className="text-emerald-400 font-extrabold">
+                                {activeItem.total.toFixed(2)} /{" "}
+                                {MAX_SCORE.toFixed(2)} pt
+                              </span>
+                            </div>
+                          </>
+                        )}
                       </div>
                     ) : (
                       /* タブ2：コンテキスト処理の途中計算式（Step 2 → Step 3 → Step 4） */
                       <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-[11px] space-y-2.5 text-slate-300">
-                        {/* Step 2: 時間帯ベース */}
                         <div>
                           <div className="text-[10px] text-sky-400 font-bold mb-0.5">
                             Step 2. 時間帯ベース ({TIME_CONFIG[time].label})
                           </div>
                           <div className="text-slate-200">
                             ベース値: V = {calculation.baseV.toFixed(2)} / E ={" "}
-                            {calculation.baseE.toFixed(2)} / BPM:{" "}
-                            {calculation.baseBpmRange[0]}~
-                            {calculation.baseBpmRange[1]}
+                            {calculation.baseE.toFixed(2)} / BPM中心:{" "}
+                            {calculation.baseBpmCenter}
                           </div>
                         </div>
 
-                        {/* Step 3: 有効ゲート & 優先順位トップ2 */}
                         <div className="border-t border-slate-800 pt-2">
                           <div className="text-[10px] text-sky-400 font-bold mb-1.5">
                             Step 3. 有効ゲート ＆ 優先順位 (①走行＞②天気＞③ロケ＞④季節)
@@ -2247,8 +2405,7 @@ export default function Home() {
                                 </div>
                                 {g.status === "adopted" && (
                                   <span className="text-emerald-300 font-bold shrink-0">
-                                    シフト: V {fmtSigned(g.shiftV)} / E{" "}
-                                    {fmtSigned(g.shiftE)}
+                                    {g.detail}
                                   </span>
                                 )}
                               </div>
@@ -2256,69 +2413,75 @@ export default function Home() {
                           </div>
                         </div>
 
-                        {/* 出発点（合計・Clamp） */}
                         <div className="border-t border-slate-800 pt-2 space-y-0.5">
                           <div className="text-[10px] text-sky-400 font-bold">
-                            出発点 = Clamp(ベース値 + 採用シフト計, 0.00~1.00)
+                            出発点（初期 Clamp 0.20~0.90）
                           </div>
+                          {calculation.locationZoneNote && (
+                            <div className="text-[10px] text-amber-200">
+                              ※{calculation.locationZoneNote}
+                            </div>
+                          )}
                           <div>
-                            V: {calculation.baseV.toFixed(2)}{" "}
-                            {fmtSigned(calculation.shiftV)} →{" "}
+                            V ={" "}
                             <span className="text-white font-bold">
                               {calculation.startV.toFixed(2)}
-                            </span>
-                          </div>
-                          <div>
-                            E: {calculation.baseE.toFixed(2)}{" "}
-                            {fmtSigned(calculation.shiftE)} →{" "}
+                            </span>{" "}
+                            / E ={" "}
                             <span className="text-white font-bold">
                               {calculation.startE.toFixed(2)}
+                            </span>{" "}
+                            / BPM中心:{" "}
+                            <span className="text-white font-bold">
+                              {Math.round(calculation.startBpmCenter)}
                             </span>
-                          </div>
-                          <div>
-                            BPM基準: {Math.round(calculation.startBpmMin)}~
-                            {Math.round(calculation.startBpmMax)}
                           </div>
                         </div>
 
-                        {/* Step 4: ISO線形補間 & Whoクリッピング */}
                         <div className="border-t border-slate-800 pt-2 space-y-0.5">
                           <div className="text-[10px] text-amber-300 font-bold">
                             Step 4. ISO線形補間 ({isoStep}/{ISO_STEPS}) ＆ Who壁
                           </div>
                           {activeEmergency !== "none" ? (
                             <div className="text-rose-300 font-bold">
-                              ※Step 0 緊急割り込み中のため上記を無視して強制上書き
-                              (V:{calculation.targetV.toFixed(2)} / E:
-                              {calculation.targetE.toFixed(2)} / BPM:
-                              {targetBpmDisplay})
+                              ※Step 0 緊急割り込み中（ハードフィルター抽出・ISO一時停止）
                             </div>
                           ) : (
                             <>
                               <div>
                                 V: {calculation.startV.toFixed(2)} + (
-                                {calculation.rawGoalV.toFixed(2)} -{" "}
+                                {calculation.goalV.toFixed(2)} -{" "}
                                 {calculation.startV.toFixed(2)}) × {isoStep}/
-                                {ISO_STEPS} ={" "}
-                                {calculation.preClipTargetV.toFixed(2)} →{" "}
+                                {ISO_STEPS} = {calculation.interpV.toFixed(2)}
+                                {calculation.hasForceHighway
+                                  ? ` (揺らぎ${fmtSigned(
+                                      calculation.highwayJitter.v
+                                    )})`
+                                  : ""}{" "}
+                                →{" "}
                                 <span className="text-amber-300 font-bold">
                                   {calculation.targetV.toFixed(2)}
                                 </span>
                               </div>
                               <div>
                                 E: {calculation.startE.toFixed(2)} + (
-                                {calculation.rawGoalE.toFixed(2)} -{" "}
+                                {calculation.goalE.toFixed(2)} -{" "}
                                 {calculation.startE.toFixed(2)}) × {isoStep}/
-                                {ISO_STEPS} ={" "}
-                                {calculation.preClipTargetE.toFixed(2)} →{" "}
+                                {ISO_STEPS} = {calculation.interpE.toFixed(2)}
+                                {calculation.hasForceHighway
+                                  ? ` (揺らぎ${fmtSigned(
+                                      calculation.highwayJitter.e
+                                    )})`
+                                  : ""}{" "}
+                                →{" "}
                                 <span className="text-amber-300 font-bold">
                                   {calculation.targetE.toFixed(2)}
                                 </span>
                               </div>
                               <div className="text-slate-400">
                                 BPM目標: {targetBpmDisplay}
-                                {calculation.hasForceHighwayBpm
-                                  ? " (高速道路100~120強制)"
+                                {calculation.hasForceHighway
+                                  ? " [高速道路強制固定]"
                                   : ""}
                                 {calculation.isClipped
                                   ? " / Who壁クリッピング発動"
