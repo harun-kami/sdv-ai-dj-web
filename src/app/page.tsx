@@ -528,7 +528,7 @@ function computeTargetsAndRanked(params: {
       kind: "zone",
       zoneV: [0.7, 0.9],
       zoneE: [0.6, 0.8],
-      bpmCenter: 120,
+      bpmCenter: 140,
       vibe: "Refresh",
     });
   } else if (location === "scenic") {
@@ -539,7 +539,7 @@ function computeTargetsAndRanked(params: {
       kind: "zone",
       zoneV: [0.6, 0.8],
       zoneE: [0.45, 0.65],
-      bpmCenter: 110,
+      bpmCenter: 130,
       vibe: "Refresh",
     });
   }
@@ -578,7 +578,9 @@ function computeTargetsAndRanked(params: {
     if (f.kind === "zone" && f.zoneV && f.zoneE) {
       return `目標帯 V:${f.zoneV[0].toFixed(2)}~${f.zoneV[1].toFixed(
         2
-      )} / E:${f.zoneE[0].toFixed(2)}~${f.zoneE[1].toFixed(2)}`;
+      )} / E:${f.zoneE[0].toFixed(2)}~${f.zoneE[1].toFixed(2)} / BPM:${
+        f.bpmCenter
+      }`;
     }
     return `シフト V:${fmtSigned(f.shiftV ?? 0)} / E:${fmtSigned(f.shiftE ?? 0)}`;
   };
