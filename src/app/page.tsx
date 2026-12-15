@@ -85,10 +85,10 @@ type LogEntry = {
 };
 
 const ISO_STEPS = 3;
-const MAX_SCORE = 8.0;
+const MAX_SCORE = 9.0;
 
 // ==========================================
-// 実験シナリオ定義（v19・全6セット）
+// 実験シナリオ定義（v19.6・全6セット）
 // ==========================================
 type ScenarioPreset = {
   id: string;
@@ -179,7 +179,7 @@ const INITIAL_SCENARIOS: ScenarioPreset[] = [
 ];
 
 // ==========================================
-// システム設計図_v19.xlsx 準拠マスタデータ（4軸・8点満点モデル）
+// システム設計図_v19_6.xlsx 準拠マスタデータ（4軸・9点満点モデル）
 // ==========================================
 const WHO_CONFIG: Record<
   WhoKey,
@@ -204,9 +204,9 @@ const WHO_CONFIG: Record<
     label: "パートナー",
     vRange: [0.3, 0.7],
     eRange: [0.2, 0.7],
-    bpmClipRange: [0, 119],
-    bpmFilter: (b) => b < 120,
-    desc: "V:0.30~0.70 / E:0.20~0.70 / BPM<120",
+    bpmClipRange: [0, 139],
+    bpmFilter: (b) => b < 140,
+    desc: "V:0.30~0.70 / E:0.20~0.70 / BPM<140",
   },
   friend: {
     label: "友人",
@@ -220,9 +220,9 @@ const WHO_CONFIG: Record<
     label: "グループ・家族",
     vRange: [0.4, 0.85],
     eRange: [0.3, 0.88],
-    bpmClipRange: [80, 150],
-    bpmFilter: (b) => b >= 80 && b <= 150,
-    desc: "V:0.40~0.85 / E:0.30~0.88 / BPM:80~150",
+    bpmClipRange: [80, 175],
+    bpmFilter: (b) => b >= 80 && b <= 175,
+    desc: "V:0.40~0.85 / E:0.30~0.88 / BPM:80~175",
   },
 };
 
@@ -240,35 +240,35 @@ const MOOD_CONFIG: Record<
     label: "リラックス",
     v: 0.6,
     e: 0.35,
-    bpm: 75,
+    bpm: 80,
     vibe: "Chill",
   },
   refresh: {
     label: "気分転換・爽快",
     v: 0.78,
-    e: 0.75,
-    bpm: 120,
+    e: 0.8,
+    bpm: 125,
     vibe: "Refresh",
   },
   party: {
     label: "盛り上がり",
     v: 0.85,
     e: 0.93,
-    bpm: 150,
+    bpm: 170,
     vibe: "Party",
   },
   focus: {
     label: "集中・眠気覚まし",
     v: 0.58,
     e: 0.85,
-    bpm: 140,
+    bpm: 160,
     vibe: "Focus",
   },
   emotional: {
     label: "エモい・浸りたい",
     v: 0.38,
     e: 0.52,
-    bpm: 90,
+    bpm: 95,
     vibe: "Emotional",
   },
   auto: {
@@ -283,7 +283,7 @@ const TIME_CONFIG: Record<
   morning: { label: "朝 (6:00-9:59)", v: 0.65, e: 0.6, bpmCenter: 110 },
   noon: { label: "昼 (10:00-15:59)", v: 0.5, e: 0.5, bpmCenter: 110 },
   evening: { label: "夕方 (16:00-17:59)", v: 0.4, e: 0.4, bpmCenter: 90 },
-  night: { label: "夜/深夜 (18:00-5:59)", v: 0.3, e: 0.3, bpmCenter: 75 },
+  night: { label: "夜/深夜 (18:00-5:59)", v: 0.3, e: 0.3, bpmCenter: 80 },
 };
 
 const RATING_LABELS: Record<number, string> = {
@@ -303,7 +303,7 @@ const FINAL_RATING_LABELS: Record<number, string> = {
 };
 
 const EMERGENCY_LABELS: Record<Exclude<EmergencyKey, "none">, string> = {
-  drowsy: "眠気・注意散漫対応（ハード抽出：E>0.80 / BPM>120）",
+  drowsy: "眠気・注意散漫対応（ハード抽出：E>0.80 / BPM>140）",
   brake: "急ブレーキ対応（ハード抽出：V>0.55 / E<0.35 / BPM<85 / Chill）",
 };
 
@@ -362,8 +362,8 @@ function formatSec(sec: number): string {
 }
 
 // ==========================================
-// システム設計図_v19.xlsx 完全準拠：
-// Step 0〜4 ターゲット算出 & 4軸8点満点スコアリング
+// システム設計図_v19_6.xlsx 完全準拠：
+// Step 0〜4 ターゲット算出 & 4軸9点満点スコアリング（BPM比率±15%）
 // ==========================================
 function computeTargetsAndRanked(params: {
   tracks: Track[];
@@ -483,8 +483,9 @@ function computeTargetsAndRanked(params: {
     });
   }
 
-  // ③ ロケーション（目標帯方式：海辺・見晴らしは夜以外かつ晴天のみ、山道は常時有効）
-  const isScenicVisible = time !== "night" && weather === "clear";
+  // ③ ロケーション（目標帯方式：海辺・見晴らしは夕方/夜/深夜以外かつ晴天のみ、山道は常時有効）
+  const isScenicVisible =
+    time !== "evening" && time !== "night" && weather === "clear";
   const locNameMap: Record<LocationKey, string> = {
     normal: "市街地・通常",
     sea: "海辺",
@@ -508,7 +509,7 @@ function computeTargetsAndRanked(params: {
       kind: "zone",
       zoneV: [0.45, 0.65],
       zoneE: [0.65, 0.85],
-      bpmCenter: 120,
+      bpmCenter: 135,
       vibe: "Focus",
     });
   } else if (!isScenicVisible) {
@@ -517,7 +518,7 @@ function computeTargetsAndRanked(params: {
       category: "ロケーション",
       label: locNameMap[location],
       status: "gated",
-      reason: "夜/悪天候で視界不良のため無効",
+      reason: "夕方・夜/悪天候で条件外のため無効",
       detail: "-",
     });
   } else if (location === "sea") {
@@ -526,10 +527,10 @@ function computeTargetsAndRanked(params: {
       category: "ロケーション",
       label: "海辺",
       kind: "zone",
-      zoneV: [0.7, 0.9],
-      zoneE: [0.6, 0.8],
-      bpmCenter: 140,
-      vibe: "Refresh",
+      zoneV: [0.75, 0.95],
+      zoneE: [0.8, 1.0],
+      bpmCenter: 155,
+      vibe: "Party",
     });
   } else if (location === "scenic") {
     validFactors.push({
@@ -538,8 +539,8 @@ function computeTargetsAndRanked(params: {
       label: "見晴らしのいい道",
       kind: "zone",
       zoneV: [0.6, 0.8],
-      zoneE: [0.45, 0.65],
-      bpmCenter: 130,
+      zoneE: [0.55, 0.75],
+      bpmCenter: 120,
       vibe: "Refresh",
     });
   }
@@ -574,15 +575,23 @@ function computeTargetsAndRanked(params: {
   const droppedFactors = sortedValid.slice(2);
 
   const formatFactorDetail = (f: ContextFactor) => {
-    if (f.forceHighway) return "BPM110固定 / V・E毎曲±0.10揺らぎ";
+    if (f.forceHighway) return "BPM110(±10)固定 / V・E毎曲±0.10揺らぎ";
     if (f.kind === "zone" && f.zoneV && f.zoneE) {
       return `目標帯 V:${f.zoneV[0].toFixed(2)}~${f.zoneV[1].toFixed(
         2
       )} / E:${f.zoneE[0].toFixed(2)}~${f.zoneE[1].toFixed(2)} / BPM:${
         f.bpmCenter
-      }`;
+      }${f.vibe ? ` / ${f.vibe}` : ""}`;
     }
-    return `シフト V:${fmtSigned(f.shiftV ?? 0)} / E:${fmtSigned(f.shiftE ?? 0)}`;
+    const bpmText =
+      f.bpmCenter !== undefined
+        ? f.category === "天気"
+          ? ` / BPM:${Math.min(baseBpmCenter, f.bpmCenter)}(MIN適用)`
+          : ` / BPM:${f.bpmCenter}`
+        : "";
+    return `シフト V:${fmtSigned(f.shiftV ?? 0)} / E:${fmtSigned(
+      f.shiftE ?? 0
+    )}${bpmText}`;
   };
 
   const gateLogs: GateLogItem[] = [
@@ -622,7 +631,11 @@ function computeTargetsAndRanked(params: {
       otherShiftE += f.shiftE ?? 0;
     }
     if (f.bpmCenter !== undefined && !bpmOverridden) {
-      startBpmCenter = f.bpmCenter;
+      // 天気（雨・雪・吹雪）はベースより速くならないよう MIN(ベースBPM, 天気BPM) を適用
+      startBpmCenter =
+        f.category === "天気"
+          ? Math.min(baseBpmCenter, f.bpmCenter)
+          : f.bpmCenter;
       bpmOverridden = true;
     }
     if (f.forceHighway) hasForceHighway = true;
@@ -661,7 +674,7 @@ function computeTargetsAndRanked(params: {
       ? appliedFactors.map((f) => f.label).join(" + ")
       : "なし（時間帯ベースのみ）";
 
-  // 初期出発点 Clamp：0.20〜0.90（v19準拠）
+  // 初期出発点 Clamp：0.20〜0.90（v19.6準拠）
   const startV = clamp(preClampStartV, 0.2, 0.9);
   const startE = clamp(preClampStartE, 0.2, 0.9);
 
@@ -705,15 +718,27 @@ function computeTargetsAndRanked(params: {
   let targetV = clamp(preClipTargetV, whoRule.vRange[0], whoRule.vRange[1]);
   let targetE = clamp(preClipTargetE, whoRule.eRange[0], whoRule.eRange[1]);
 
-  // BPM：通常は中心値 ±15、高速道路は 110 ±10（100〜120）強制固定
-  const bpmTolerance = hasForceHighway ? 10 : 15;
-  let targetBpmCenter = clamp(
-    hasForceHighway ? 110 : interpBpm,
+  // BPM：通常は中心値の比率 ±15%（Tol = BPMtarget × 0.15）、高速道路は 110 ±10（100〜120）強制固定
+  let targetBpmCenter = Math.round(
+    clamp(
+      hasForceHighway ? 110 : interpBpm,
+      whoRule.bpmClipRange[0],
+      whoRule.bpmClipRange[1]
+    )
+  );
+  let bpmTolerance = hasForceHighway ? 10 : targetBpmCenter * 0.15;
+  let rawBpmMin = targetBpmCenter - bpmTolerance;
+  let rawBpmMax = targetBpmCenter + bpmTolerance;
+  let targetBpmMin = clamp(
+    Math.round(rawBpmMin),
     whoRule.bpmClipRange[0],
     whoRule.bpmClipRange[1]
   );
-  let targetBpmMin = targetBpmCenter - bpmTolerance;
-  let targetBpmMax = targetBpmCenter + bpmTolerance;
+  let targetBpmMax = clamp(
+    Math.round(rawBpmMax),
+    whoRule.bpmClipRange[0],
+    whoRule.bpmClipRange[1]
+  );
 
   // Vibe単一上書きルール（優先順位：Step.0 急ブレーキ > Step.3 ロケーション > Step.1 Mood）
   let targetVibe: string | null = locationVibe ?? moodRule.vibe ?? null;
@@ -729,12 +754,15 @@ function computeTargetsAndRanked(params: {
     isEmergencyHardFilter = true;
     targetV = startV;
     targetE = 0.9;
-    targetBpmCenter = 140;
-    targetBpmMin = 120;
+    targetBpmCenter = 160;
+    bpmTolerance = 20;
+    rawBpmMin = 140;
+    rawBpmMax = 220;
+    targetBpmMin = 140;
     targetBpmMax = 220;
     targetVibe = null;
 
-    const strict = tracks.filter((t) => t.energy > 0.8 && t.bpm > 120);
+    const strict = tracks.filter((t) => t.energy > 0.8 && t.bpm > 140);
     if (strict.length > 0) {
       filteredPool = strict;
       filterStatusNote = `Step.0 ハード抽出一致: ${strict.length}曲`;
@@ -747,6 +775,9 @@ function computeTargetsAndRanked(params: {
     targetV = 0.7;
     targetE = 0.25;
     targetBpmCenter = 70;
+    bpmTolerance = 15;
+    rawBpmMin = 50;
+    rawBpmMax = 85;
     targetBpmMin = 50;
     targetBpmMax = 85;
     targetVibe = "Chill";
@@ -790,21 +821,21 @@ function computeTargetsAndRanked(params: {
   }
 
   // ---------------------------------------------------
-  // 総合スコア計算式（v19準拠：4軸・8点満点）
-  // (Sv×3.0) + (Se×3.0) + (Sbpm×1.5) + (Svibe×0.5)
+  // 総合スコア計算式（v19.6準拠：4軸・9点満点）
+  // (Sv×3.0) + (Se×3.0) + (Sbpm×2.0) + (Svibe×1.0)
   // ---------------------------------------------------
   const scoreTrack = (t: Track) => {
     const sv = (1.0 - Math.abs(targetV - t.valence)) * 3.0;
     const se = (1.0 - Math.abs(targetE - t.energy)) * 3.0;
 
     let bpmDiff = 0.0;
-    if (t.bpm < targetBpmMin) bpmDiff = targetBpmMin - t.bpm;
-    else if (t.bpm > targetBpmMax) bpmDiff = t.bpm - targetBpmMax;
-    const sbpm = Math.max(0.0, 1.0 - bpmDiff / 60.0) * 1.5;
+    if (t.bpm < rawBpmMin) bpmDiff = rawBpmMin - t.bpm;
+    else if (t.bpm > rawBpmMax) bpmDiff = t.bpm - rawBpmMax;
+    const sbpm = Math.max(0.0, 1.0 - bpmDiff / 60.0) * 2.0;
 
     const svibe =
       targetVibe && targetVibe.toLowerCase() === t.vibe.toLowerCase()
-        ? 0.5
+        ? 1.0
         : 0.0;
 
     const total = sv + se + sbpm + svibe;
@@ -851,6 +882,8 @@ function computeTargetsAndRanked(params: {
     hasForceHighway,
     highwayJitter,
     bpmTolerance,
+    rawBpmMin,
+    rawBpmMax,
     targetV,
     targetE,
     targetBpmCenter,
@@ -1539,11 +1572,12 @@ export default function Home() {
     [tracks]
   );
 
+  const bpmBandLabel = calculation.hasForceHighway ? "±10" : "±15%";
   const targetBpmDisplay = `${Math.round(
     calculation.targetBpmCenter
-  )} (±${calculation.bpmTolerance}: ${Math.round(
-    calculation.targetBpmMin
-  )}~${Math.round(calculation.targetBpmMax)})`;
+  )} (${bpmBandLabel}: ${Math.round(calculation.targetBpmMin)}~${Math.round(
+    calculation.targetBpmMax
+  )})`;
 
   const willCompleteTracksAfterThisEval =
     pendingEmergency === "none" &&
@@ -1558,7 +1592,7 @@ export default function Home() {
         <header className="flex flex-wrap items-center justify-between border-b border-slate-800 pb-4 gap-3">
           <div>
             <h1 className="text-xl md:text-2xl font-bold text-white">
-              状況適応型車載BGMシステム 評価実験サイト（v19）
+              状況適応型車載BGMシステム 評価実験サイト（v19.6）
             </h1>
             <p className="text-xs text-slate-400 mt-1">
               {loading
@@ -1869,8 +1903,9 @@ export default function Home() {
                       {calculation.targetE.toFixed(2)}
                     </div>
                     <div className="text-[10px] text-amber-200">
-                      BPM:{Math.round(calculation.targetBpmCenter)} (±
-                      {calculation.bpmTolerance})
+                      BPM:{Math.round(calculation.targetBpmCenter)} ({bpmBandLabel}:{" "}
+                      {Math.round(calculation.targetBpmMin)}~
+                      {Math.round(calculation.targetBpmMax)})
                     </div>
                   </div>
                   <div className="bg-slate-950 p-2 rounded-xl border border-slate-800">
@@ -2208,9 +2243,11 @@ export default function Home() {
                       className="bg-slate-950 border border-slate-700 rounded-lg p-2"
                     >
                       <option value="normal">🏙️ 市街地・通常</option>
-                      <option value="sea">🏖️ 海辺 (昼晴天のみ)</option>
-                      <option value="scenic">🌅 見晴らしのいい道</option>
-                      <option value="mountain">⛰️ 山道 (常時有効)</option>
+                      <option value="sea">🏖️ 海辺 (朝・昼晴天のみ / Party)</option>
+                      <option value="scenic">
+                        🌅 見晴らしのいい道 (朝・昼晴天のみ)
+                      </option>
+                      <option value="mountain">⛰️ 山道 (常時有効 / Focus)</option>
                     </select>
                     <select
                       value={drive}
@@ -2299,7 +2336,7 @@ export default function Home() {
                       </span>
                     </div>
 
-                    {/* タブ1：4軸・8点満点スコアリング計算式 */}
+                    {/* タブ1：4軸・9点満点スコアリング計算式 */}
                     {calcTab === "score" ? (
                       <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-[11px] space-y-1.5 text-slate-300">
                         {activeEmergency !== "none" ? (
@@ -2335,17 +2372,19 @@ export default function Home() {
                                 {activeItem.breakdown.bpmDiff === 0 ? (
                                   <>
                                     BPM: 曲{Math.round(activeItem.track.bpm)}{" "}
-                                    ({Math.round(calculation.targetBpmMin)}~
+                                    ({bpmBandLabel}:{" "}
+                                    {Math.round(calculation.targetBpmMin)}~
                                     {Math.round(calculation.targetBpmMax)}
-                                    範囲内) → 1.0 × 1.5
+                                    範囲内) → 1.0 × 2.0
                                   </>
                                 ) : (
                                   <>
                                     BPM: 曲{Math.round(activeItem.track.bpm)}{" "}
-                                    ({Math.round(calculation.targetBpmMin)}~
+                                    ({bpmBandLabel}:{" "}
+                                    {Math.round(calculation.targetBpmMin)}~
                                     {Math.round(calculation.targetBpmMax)}から
                                     {activeItem.track.bpm <
-                                    calculation.targetBpmMin
+                                    calculation.rawBpmMin
                                       ? "-"
                                       : "+"}
                                     {Number(
@@ -2355,7 +2394,7 @@ export default function Home() {
                                     {Number(
                                       activeItem.breakdown.bpmDiff.toFixed(1)
                                     )}
-                                    /60) × 1.5
+                                    /60) × 2.0
                                   </>
                                 )}
                               </span>
@@ -2368,7 +2407,7 @@ export default function Home() {
                               <span className="text-slate-400">
                                 Vibe: [{activeItem.track.vibe || "-"}] vs [
                                 {calculation.targetVibeLabel}] (
-                                {calculation.vibeSourceNote}・重み0.5)
+                                {calculation.vibeSourceNote}・重み1.0)
                               </span>
                               <span className="text-emerald-300 font-bold shrink-0">
                                 = +{activeItem.breakdown.svibe.toFixed(1)}
@@ -2377,7 +2416,7 @@ export default function Home() {
 
                             <div className="border-t border-slate-800 pt-1.5 mt-1.5 flex justify-between items-center text-xs">
                               <span className="text-slate-200 font-bold">
-                                合計スコア (4軸)
+                                合計スコア (4軸・9点満点)
                               </span>
                               <span className="text-emerald-400 font-extrabold">
                                 {activeItem.total.toFixed(2)} /{" "}
