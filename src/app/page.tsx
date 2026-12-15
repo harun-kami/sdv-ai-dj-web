@@ -304,7 +304,7 @@ const FINAL_RATING_LABELS: Record<number, string> = {
 
 const EMERGENCY_LABELS: Record<Exclude<EmergencyKey, "none">, string> = {
   drowsy: "眠気・注意散漫対応（ハード抽出：E>0.80 / BPM>140）",
-  brake: "急ブレーキ対応（ハード抽出：V>0.55 / E<0.35 / BPM<85 / Chill）",
+  brake: "急ブレーキ対応（ハード抽出：E<0.50 / BPM<100 / Chill）",
 };
 
 const clamp = (val: number, min: number, max: number) =>
@@ -772,26 +772,23 @@ function computeTargetsAndRanked(params: {
     }
   } else if (emergency === "brake") {
     isEmergencyHardFilter = true;
-    targetV = 0.7;
-    targetE = 0.25;
-    targetBpmCenter = 70;
-    bpmTolerance = 15;
+    targetV = startV; // Valenceは不問（条件なし）
+    targetE = 0.35;
+    targetBpmCenter = 80;
+    bpmTolerance = 20;
     rawBpmMin = 50;
-    rawBpmMax = 85;
+    rawBpmMax = 100;
     targetBpmMin = 50;
-    targetBpmMax = 85;
+    targetBpmMax = 100;
     targetVibe = "Chill";
 
     const strict = tracks.filter(
       (t) =>
-        t.valence > 0.55 &&
-        t.energy < 0.35 &&
-        t.bpm < 85 &&
+        t.energy < 0.5 &&
+        t.bpm < 100 &&
         t.vibe.toLowerCase() === "chill"
     );
-    const relaxed = tracks.filter(
-      (t) => t.valence > 0.55 && t.energy < 0.35 && t.bpm < 85
-    );
+    const relaxed = tracks.filter((t) => t.energy < 0.5 && t.bpm < 100);
     if (strict.length > 0) {
       filteredPool = strict;
       filterStatusNote = `Step.0 ハード抽出一致: ${strict.length}曲`;
@@ -939,11 +936,12 @@ export default function Home() {
     e: 0.1,
   });
 
-  // 音声再生管理（.wav用）
+  // 音声再生管理（事前説明 .wav 用）
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isIntroPlaying, setIsIntroPlaying] = useState<boolean>(false);
 
-  // 割り込み制御ステート
+  // 割り込み制御ステート（音声なし・通知バナーの自動クローズ用タイマーのみ）
+  const alertTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pendingEmergency, setPendingEmergency] = useState<EmergencyKey>("none");
   const [activeEmergency, setActiveEmergency] = useState<EmergencyKey>("none");
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
@@ -973,6 +971,13 @@ export default function Home() {
     message: string;
   } | null>(null);
 
+  const clearAlertTimer = () => {
+    if (alertTimerRef.current) {
+      clearTimeout(alertTimerRef.current);
+      alertTimerRef.current = null;
+    }
+  };
+
   const stopCurrentAudio = () => {
     if (audioRef.current) {
       audioRef.current.pause();
@@ -980,14 +985,12 @@ export default function Home() {
       audioRef.current = null;
     }
     setIsIntroPlaying(false);
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
   };
 
   useEffect(() => {
     return () => {
       stopCurrentAudio();
+      clearAlertTimer();
     };
   }, []);
 
@@ -1041,6 +1044,7 @@ export default function Home() {
   };
 
   const applyScenario = (preset: ScenarioPreset) => {
+    clearAlertTimer();
     setScenarioId(preset.id);
     setTime(preset.time);
     setWeather(preset.weather);
@@ -1160,6 +1164,7 @@ export default function Home() {
   };
 
   // Step.0 カテゴリ内優先順位：眠気(1) > 急ブレーキ(2) > 疲労(3)
+  // ※音声は別画面のシナリオ動画側で再生するため、本UI側では音声を鳴らさず予約・表示のみ行う
   const triggerEmergency = (type: "brake" | "drowsy" | "fatigue") => {
     if (pendingEmergency === "drowsy" && type !== "drowsy") {
       setFeedbackStatus({
@@ -1170,55 +1175,24 @@ export default function Home() {
       return;
     }
 
-    const speechMap = {
+    const noticeMap = {
       brake:
-        "急ブレーキを検知しました。安全運転のため、次の曲は落ち着いた楽曲に切り替えます。",
+        "急ブレーキを検知しました。次の曲から落ち着いた楽曲（E<0.50 / BPM<100 / Chill）へ切り替えます。",
       drowsy:
-        "ふらつきを検知しました。眠気防止のため、次の曲はテンポの速い楽曲に切り替えます。",
+        "眠気・ふらつきを検知しました。次の曲からテンポの速い楽曲（E>0.80 / BPM>140）へ切り替えます。",
       fatigue:
-        "長時間の運転が続いています。安全のため、そろそろ休憩をとりませんか？",
-    };
-
-    const audioPathMap = {
-      brake: "/audio/brake.wav",
-      drowsy: "/audio/drowsy.wav",
-      fatigue: "/audio/fatigue.wav",
+        "疲労蓄積（長時間運転）を検知しました。曲調変更は行わず現在の選曲を維持します。",
     };
 
     if (type !== "fatigue") {
       setPendingEmergency(type);
     }
-    setAlertMessage(speechMap[type]);
-    stopCurrentAudio();
-
-    const fallbackSpeech = () => {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(speechMap[type]);
-        utter.lang = "ja-JP";
-        utter.rate = 1.05;
-        utter.onend = () => setAlertMessage(null);
-        utter.onerror = () => setAlertMessage(null);
-        window.speechSynthesis.speak(utter);
-      } else {
-        setTimeout(() => setAlertMessage(null), 4000);
-      }
-    };
-
-    const audio = new Audio(audioPathMap[type]);
-    audioRef.current = audio;
-    audio.onended = () => {
+    setAlertMessage(noticeMap[type]);
+    clearAlertTimer();
+    alertTimerRef.current = setTimeout(() => {
       setAlertMessage(null);
-      audioRef.current = null;
-    };
-    audio.onerror = () => {
-      audioRef.current = null;
-      fallbackSpeech();
-    };
-    audio.play().catch(() => {
-      audioRef.current = null;
-      fallbackSpeech();
-    });
+      alertTimerRef.current = null;
+    }, 3500);
   };
 
   const postToSupabase = async (entry: LogEntry): Promise<string> => {
@@ -1501,6 +1475,7 @@ export default function Home() {
 
     setFinalSaved(true);
     setSaving(false);
+    clearAlertTimer();
     setAlertMessage(null);
     stopCurrentAudio();
     setPhase("finished");
@@ -1537,6 +1512,7 @@ export default function Home() {
 
   const startExperiment = () => {
     stopCurrentAudio();
+    clearAlertTimer();
     const firstJitter = rollJitter();
     setHighwayJitter(firstJitter);
 
@@ -1621,6 +1597,7 @@ export default function Home() {
                 <button
                   onClick={() => {
                     stopCurrentAudio();
+                    clearAlertTimer();
                     setAlertMessage(null);
                     setTimerRunning(false);
                     setPhase("finished");
@@ -1788,22 +1765,22 @@ export default function Home() {
               }
             >
               {alertMessage && (
-                <div className="bg-rose-950 border-2 border-rose-500 rounded-2xl p-5 space-y-3 animate-pulse">
+                <div className="bg-rose-950 border-2 border-rose-500 rounded-2xl p-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-rose-300 uppercase tracking-widest">
-                      🚨 割り込み音声案内を再生中...（終了後に自動で元の画面へ戻ります）
+                      🚨 緊急割り込みを受付しました（音声オフ・動画側音声と同期）
                     </span>
                     <button
                       onClick={() => {
-                        stopCurrentAudio();
+                        clearAlertTimer();
                         setAlertMessage(null);
                       }}
                       className="text-xs text-rose-200 underline"
                     >
-                      今すぐ閉じる
+                      閉じる
                     </button>
                   </div>
-                  <p className="text-base font-bold text-white">{alertMessage}</p>
+                  <p className="text-sm font-bold text-white">{alertMessage}</p>
                 </div>
               )}
 
@@ -2166,7 +2143,7 @@ export default function Home() {
               <section className="lg:col-span-5 space-y-4">
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                   <h3 className="text-xs font-bold text-rose-400 uppercase tracking-wider">
-                    拡張A：緊急割り込み（優先度：①眠気 ＞ ②急ブレーキ ＞ ③疲労）
+                    拡張A：緊急割り込み（優先度：①眠気 ＞ ②急ブレーキ ＞ ③疲労／音声オフ）
                   </h3>
                   <div className="grid grid-cols-3 gap-2 text-xs">
                     <button
@@ -2185,12 +2162,13 @@ export default function Home() {
                       onClick={() => triggerEmergency("fatigue")}
                       className="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold"
                     >
-                      ☕ 疲労(音声のみ)
+                      ☕ 疲労(曲変更なし)
                     </button>
                   </div>
                   {pendingEmergency !== "none" && (
                     <button
                       onClick={() => {
+                        clearAlertTimer();
                         setPendingEmergency("none");
                         setAlertMessage(null);
                       }}
