@@ -1150,6 +1150,7 @@ export default function Home() {
 
   const [phase, setPhase] = useState<Phase>("setup");
   const [sessionId, setSessionId] = useState<string>("YS01");
+  const activeSessionIdRef = useRef<string>("YS01");
   const [scenarioId, setScenarioId] = useState<string>(INITIAL_SCENARIOS[0].id);
   const [showResearcherPanel, setShowResearcherPanel] = useState<boolean>(true);
   const [calcTab, setCalcTab] = useState<"score" | "context">("score");
@@ -1157,7 +1158,6 @@ export default function Home() {
   // 2タップUI
   const [who, setWho] = useState<WhoKey>("alone");
   const [mood, setMood] = useState<MoodKey>("refresh");
-  const lastTwoTapRef = useRef<string>("alone:refresh");
 
   // 現在曲の環境（activeEnv）と、次曲へ反映する予約環境（pendingEnv）
   const [activeEnv, setActiveEnv] = useState<EnvState>({
@@ -1196,7 +1196,7 @@ export default function Home() {
   const [activeEmergency, setActiveEmergency] = useState<EmergencyKey>("none");
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
 
-  // 進行ステート
+  // 進行ステート（playedIdsは同一セッション内で全シナリオ横断で保持）
   const [currentTrackId, setCurrentTrackId] = useState<string | null>(null);
   const [isoStep, setIsoStep] = useState<number>(1);
   const [ratedCount, setRatedCount] = useState<number>(0);
@@ -1283,14 +1283,10 @@ export default function Home() {
       .finally(() => setLoading(false));
   }, []);
 
+  // 同一セッション内ではWho/Mood変更時もplayedIdsをリセットしない（17曲重複防止）
   const updateTwoTap = (nextWho: WhoKey, nextMood: MoodKey) => {
-    const nextKey = `${nextWho}:${nextMood}`;
     setWho(nextWho);
     setMood(nextMood);
-    if (lastTwoTapRef.current !== nextKey) {
-      setPlayedIds([]);
-      lastTwoTapRef.current = nextKey;
-    }
   };
 
   const applyScenario = (preset: ScenarioPreset) => {
@@ -1328,6 +1324,19 @@ export default function Home() {
     setSessionId(`${prefix}${digits.padStart(2, "0")}`);
   };
 
+  // 現在セッションの除外対象ID（playedIds ＋ 記録済ログのtrack_idの和集合で二重ガード）
+  const sessionExcludedIds = useMemo(() => {
+    const loggedTrackIds = new Set(
+      sessionLogs
+        .filter((l) => l.session_id === normalizedSessionId)
+        .map((l) => l.track_id)
+    );
+    const loggedInternalIds = tracks
+      .filter((t) => loggedTrackIds.has(t.trackId))
+      .map((t) => t.id);
+    return Array.from(new Set([...playedIds, ...loggedInternalIds]));
+  }, [playedIds, sessionLogs, normalizedSessionId, tracks]);
+
   const calculation = useMemo(
     () =>
       computeTargetsAndRanked({
@@ -1338,7 +1347,7 @@ export default function Home() {
         emergency: activeEmergency,
         isoStep,
         highwayJitter,
-        excludeIds: playedIds,
+        excludeIds: sessionExcludedIds,
         startOverride,
       }),
     [
@@ -1349,7 +1358,7 @@ export default function Home() {
       activeEmergency,
       isoStep,
       highwayJitter,
-      playedIds,
+      sessionExcludedIds,
       startOverride,
     ]
   );
@@ -1599,6 +1608,11 @@ export default function Home() {
       spotify_id: activeItem.track.spotifyId ?? "",
     };
 
+    // 現在の曲も確実に除外リストへ含めた上で次曲を選出する
+    const nextExcludeIds = Array.from(
+      new Set([...sessionExcludedIds, activeItem.track.id])
+    );
+
     setSessionLogs((prev) => [...prev, entry]);
     setCsvExportedThisSession(false);
     const dbWarning = await postToSupabase(entry);
@@ -1620,13 +1634,13 @@ export default function Home() {
           nextEnv: activeEnv,
           nextStep: resumeStep,
           nextEmergency,
-          currentPlayedIds: playedIds,
+          currentPlayedIds: nextExcludeIds,
           nextJitter,
           nextOverride: startOverride,
         });
         if (nextTrack) {
           setPlayedIds((prev) =>
-            prev.includes(nextTrack.id) ? prev : [...prev, nextTrack.id]
+            Array.from(new Set([...prev, activeItem.track.id, nextTrack.id]))
           );
           setCurrentTrackId(nextTrack.id);
           setIsoStep(resumeStep);
@@ -1662,7 +1676,7 @@ export default function Home() {
           nextEnv: pendingEnv,
           nextStep: 1,
           nextEmergency: "none",
-          currentPlayedIds: playedIds,
+          currentPlayedIds: nextExcludeIds,
           nextJitter,
           nextOverride,
         });
@@ -1676,7 +1690,7 @@ export default function Home() {
 
         if (nextTrack) {
           setPlayedIds((prev) =>
-            prev.includes(nextTrack.id) ? prev : [...prev, nextTrack.id]
+            Array.from(new Set([...prev, activeItem.track.id, nextTrack.id]))
           );
           setCurrentTrackId(nextTrack.id);
           setTrackOrder((o) => o + 1);
@@ -1695,6 +1709,9 @@ export default function Home() {
 
       // ③ シナリオ規定曲数完了（ISO 3/3 消化）
       if (nextRatedCount >= ISO_STEPS) {
+        setPlayedIds((prev) =>
+          Array.from(new Set([...prev, activeItem.track.id]))
+        );
         setRatedCount(nextRatedCount);
         setActiveEmergency("none");
         setCompletedScenarios((prev) =>
@@ -1717,14 +1734,14 @@ export default function Home() {
         nextEnv: activeEnv,
         nextStep,
         nextEmergency: "none",
-        currentPlayedIds: playedIds,
+        currentPlayedIds: nextExcludeIds,
         nextJitter,
         nextOverride: startOverride,
       });
 
       if (nextTrack) {
         setPlayedIds((prev) =>
-          prev.includes(nextTrack.id) ? prev : [...prev, nextTrack.id]
+          Array.from(new Set([...prev, activeItem.track.id, nextTrack.id]))
         );
         setCurrentTrackId(nextTrack.id);
         setIsoStep(nextStep);
@@ -1767,13 +1784,13 @@ export default function Home() {
       nextEnv: activeEnv,
       nextStep: isoStep,
       nextEmergency,
-      currentPlayedIds: playedIds,
+      currentPlayedIds: nextExcludeIds,
       nextJitter,
       nextOverride: startOverride,
     });
     if (nextTrack) {
       setPlayedIds((prev) =>
-        prev.includes(nextTrack.id) ? prev : [...prev, nextTrack.id]
+        Array.from(new Set([...prev, activeItem.track.id, nextTrack.id]))
       );
       setCurrentTrackId(nextTrack.id);
       setActiveEmergency(nextEmergency);
@@ -1838,17 +1855,27 @@ export default function Home() {
   const startExperiment = () => {
     if (!isSessionIdValid) return;
 
-    // 別セッションのログが残っていれば自動で切り離す（重複・混在防止）
-    // また、同一シナリオをやり直す場合は古い同シナリオ分のログをクリアする
-    setSessionLogs((prev) =>
-      prev.filter(
-        (l) =>
-          l.session_id === normalizedSessionId &&
-          l.scenario_num !== currentScenario.scenarioNum
-      )
+    // セッションIDが変わっていれば再生済み履歴をリセット、同一セッションなら全シナリオ横断で維持
+    const isNewSession = activeSessionIdRef.current !== normalizedSessionId;
+    activeSessionIdRef.current = normalizedSessionId;
+
+    const keptLogs = sessionLogs.filter(
+      (l) =>
+        l.session_id === normalizedSessionId &&
+        l.scenario_num !== currentScenario.scenarioNum
     );
+    setSessionLogs(keptLogs);
     setCompletedScenarios((prev) =>
-      prev.filter((id) => id !== currentScenario.id)
+      isNewSession ? [] : prev.filter((id) => id !== currentScenario.id)
+    );
+
+    const basePlayedIds = isNewSession ? [] : playedIds;
+    const loggedTrackIds = new Set(keptLogs.map((l) => l.track_id));
+    const loggedInternalIds = tracks
+      .filter((t) => loggedTrackIds.has(t.trackId))
+      .map((t) => t.id);
+    const effectiveExcludeIds = Array.from(
+      new Set([...basePlayedIds, ...loggedInternalIds])
     );
 
     stopCurrentAudio();
@@ -1863,15 +1890,13 @@ export default function Home() {
       nextEnv: activeEnv,
       nextStep: 1,
       nextEmergency: "none",
-      currentPlayedIds: playedIds,
+      currentPlayedIds: effectiveExcludeIds,
       nextJitter: firstJitter,
       nextOverride: null,
     });
     if (!firstTrack) return;
 
-    setPlayedIds((prev) =>
-      prev.includes(firstTrack.id) ? prev : [...prev, firstTrack.id]
-    );
+    setPlayedIds(Array.from(new Set([...effectiveExcludeIds, firstTrack.id])));
     setCurrentTrackId(firstTrack.id);
     setIsoStep(1);
     setRatedCount(0);
@@ -1904,13 +1929,15 @@ export default function Home() {
     ) {
       return;
     }
+    const nextId = autoIncrement
+      ? incrementSessionId(normalizedSessionId)
+      : normalizedSessionId;
+    activeSessionIdRef.current = nextId;
+    setSessionId(nextId);
     setSessionLogs([]);
     setCompletedScenarios([]);
     setPlayedIds([]);
     setCsvExportedThisSession(false);
-    if (autoIncrement) {
-      setSessionId((prev) => incrementSessionId(prev.trim().toUpperCase()));
-    }
     applyScenario(scenarios[0]);
     setPhase("setup");
   };
@@ -1945,9 +1972,11 @@ export default function Home() {
                     normalizedSessionId || "未入力"
                   } | 記録済: ${
                     currentSessionPlayLogs.length
-                  }/${TOTAL_EXPERIMENT_TRACKS}行 | 完了: ${
-                    completedScenarios.length
-                  }/${scenarios.length}シナリオ`}
+                  }/${TOTAL_EXPERIMENT_TRACKS}行 | 重複除外済: ${
+                    sessionExcludedIds.length
+                  }曲 | 完了: ${completedScenarios.length}/${
+                    scenarios.length
+                  }シナリオ`}
             </p>
           </div>
 
@@ -2023,12 +2052,12 @@ export default function Home() {
                   <label className="text-xs text-slate-300 font-semibold">
                     セッションID（Googleフォーム照合キー）
                   </label>
-                  {sessionLogs.length > 0 && (
+                  {(sessionLogs.length > 0 || playedIds.length > 0) && (
                     <button
                       onClick={() => finishAndStartNextSession(false)}
                       className="text-[11px] text-rose-400 hover:text-rose-300 underline"
                     >
-                      ログをクリアして新規開始
+                      ログ・再生履歴をクリア
                     </button>
                   )}
                 </div>
@@ -2205,10 +2234,10 @@ export default function Home() {
 
                 <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-400 space-y-1">
                   <div className="font-bold text-slate-300">
-                    📋 運用メモ（Googleフォーム分離・JST 30列CSV出力）
+                    📋 運用メモ（Googleフォーム分離・重複除外ON）
                   </div>
                   <div>
-                    ・被験者の評価はGoogleフォーム側で回収します（本画面はワンタップ進行）。
+                    ・同一セッション内の全5シナリオ（17曲）を通して、同じ曲が重複再生されない仕様です。
                   </div>
                   <div>
                     ・結合キー：
